@@ -1,0 +1,3368 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BellCraft3D — 3D Printing & Auto Parts | Раздан · Армения</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Armenian:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Armenian', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              yellow: '#FACC15',
+              amber: '#EAB308',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      background-color: #070708;
+      color: #F4F4F5;
+      overflow-x: hidden;
+    }
+
+    /* Smooth horizontal scroll & drag support */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .h-scroll-strip {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      overflow-x: auto;
+      overflow-y: hidden;
+      white-space: nowrap;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      cursor: grab;
+      user-select: none;
+      scroll-behavior: smooth;
+    }
+    .h-scroll-strip::-webkit-scrollbar {
+      display: none;
+    }
+    .h-scroll-strip.is-dragging {
+      cursor: grabbing;
+      scroll-behavior: auto;
+    }
+    .h-scroll-strip > * {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    /* Visual fade wrapper hinting more horizontal items */
+    .scroll-fade-wrap {
+      position: relative;
+      min-width: 0;
+    }
+    .scroll-fade-wrap::before,
+    .scroll-fade-wrap::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 22px;
+      pointer-events: none;
+      z-index: 5;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .scroll-fade-wrap::before {
+      left: 0;
+      background: linear-gradient(to right, var(--fade-bg, rgba(8, 8, 9, 0.95)), transparent);
+    }
+    .scroll-fade-wrap::after {
+      right: 0;
+      background: linear-gradient(to left, var(--fade-bg, rgba(8, 8, 9, 0.95)), transparent);
+    }
+    .scroll-fade-wrap.can-scroll-left::before { opacity: 1; }
+    .scroll-fade-wrap.can-scroll-right::after { opacity: 1; }
+
+    #bg3dCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, rgba(250, 204, 21, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+
+    .glass-header {
+      background: rgba(8, 8, 9, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .glass-card {
+      background: rgba(15, 15, 17, 0.65);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+    }
+    .glass-card:hover {
+      background: rgba(20, 20, 23, 0.8);
+    }
+    .glass-footer {
+      background: rgba(8, 8, 9, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .hud-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    @keyframes sheetUp {
+      from { transform: translateY(100%); opacity: 0.7; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-sheet {
+      animation: sheetUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-yellow-400 selection:text-black">
+
+  <!-- Interactive 3D Slicer Background -->
+  <canvas id="bg3dCanvas"></canvas>
+  <div class="grid-bg"></div>
+
+  <!-- Minimalist 3D Slicer Telemetry HUD -->
+  <div class="hud-overlay hidden sm:block">
+    <div class="fixed bottom-4 left-4 text-[10px] text-yellow-400/50 tracking-widest space-y-0.5">
+      <div>BELLCRAFT_3D // SLICER_PREVIEW</div>
+      <div id="hudZ">Z: 0.00 mm &nbsp;|&nbsp; LAYER: 0 / 120</div>
+    </div>
+    <div class="fixed bottom-4 right-4 text-[10px] text-zinc-500 tracking-widest text-right space-y-0.5">
+      <div class="text-yellow-400/50">NOZZLE: 265°C &nbsp;|&nbsp; BED: 105°C</div>
+      <div>MAT: ABS-GF / PA12 / ASA</div>
+    </div>
+  </div>
+
+  <!-- Owner Admin Top Bar (Horizontally Scrollable on Armenian / Mobile) -->
+  <div id="adminBar" class="hidden sticky top-0 z-50 bg-yellow-400 text-black border-b border-yellow-500 shadow-lg">
+    <div class="max-w-3xl mx-auto px-3 py-2 flex items-center gap-2">
+      <div class="scroll-fade-wrap flex-1 min-w-0" style="--fade-bg: #FACC15;">
+        <div class="h-scroll-strip gap-1.5 pr-2">
+          <div class="inline-flex items-center gap-1.5 mr-1">
+            <span class="w-2 h-2 rounded-full bg-black animate-pulse shrink-0"></span>
+            <span class="font-mono text-[11px] font-bold uppercase tracking-wider" data-i18n="adminBarTitle">ВЛАДЕЛЕЦ · BellCraft3D</span>
+          </div>
+          <button id="adminAddProductBtn" class="px-2.5 py-1 rounded-lg bg-black text-yellow-400 text-[11px] font-bold hover:bg-zinc-900 transition active:scale-95" data-i18n="adminAddBtn">+ Деталь</button>
+          <button id="adminCategoriesBtn" class="px-2.5 py-1 rounded-lg bg-black/15 hover:bg-black/25 text-black text-[11px] font-bold transition active:scale-95" data-i18n="adminCatBtn">Категории</button>
+          <button id="adminOrdersBtn" class="relative px-2.5 py-1 rounded-lg bg-black/15 hover:bg-black/25 text-black text-[11px] font-bold transition active:scale-95">
+            <span data-i18n="adminOrdersBtn">Заказы</span>
+            <span id="adminOrdersBadge" class="hidden ml-1 px-1.5 py-0.2 rounded-full bg-black text-yellow-400 font-mono text-[10px]">0</span>
+          </button>
+          <button id="adminSettingsBtn" class="px-2.5 py-1 rounded-lg bg-black/15 hover:bg-black/25 text-black text-[11px] font-bold transition active:scale-95" data-i18n="adminSettingsBtn">Настройки</button>
+        </div>
+      </div>
+      <button id="adminLogoutBtn" title="Выйти из режима владельца" class="p-1.5 rounded-lg bg-black/15 hover:bg-black text-black hover:text-yellow-400 transition shrink-0">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Sticky Header & Search -->
+  <header id="mainHeader" class="sticky top-0 z-30 glass-header border-b border-yellow-400/20">
+    <div class="max-w-3xl mx-auto px-4 pt-3.5 pb-2.5">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <!-- Brand Logo & Name -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-black border border-yellow-400/50 flex items-center justify-center shrink-0 shadow-[0_0_20px_rgba(250,204,21,0.16)]">
+            <svg class="w-7 h-7" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="11" y="9" width="42" height="44" rx="4" stroke="#FFFFFF" stroke-width="2.8"/>
+              <path d="M11 19H53" stroke="#FACC15" stroke-width="2.2"/>
+              <path d="M27 19V25L32 29L37 25V19" fill="#FACC15"/>
+              <path d="M23 36L32 31L41 36V45L32 50L23 45V36Z" stroke="#FACC15" stroke-width="2.3" stroke-linejoin="round"/>
+              <path d="M23 36L32 41L41 36" stroke="#FACC15" stroke-width="2.1" stroke-linejoin="round"/>
+              <path d="M32 41V50" stroke="#FACC15" stroke-width="2.1"/>
+              <path d="M15 53H49" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h1 class="font-extrabold tracking-tight text-base sm:text-lg leading-none text-white truncate">BellCraft<span class="text-yellow-400">3D</span></h1>
+              <span class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded bg-yellow-400/15 border border-yellow-400/35 font-mono text-[9px] text-yellow-400 uppercase">RA · Hrazdan</span>
+            </div>
+            <p class="font-mono text-[10px] text-yellow-400/80 uppercase tracking-widest mt-1 truncate">3D PRINTING · AUTO PARTS</p>
+          </div>
+        </div>
+
+        <!-- Right Controls: Language Switcher (ՀԱՅ / РУС) + Instagram Link -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <div class="inline-flex rounded-lg bg-zinc-900/90 border border-zinc-800 p-0.5 font-mono text-[11px]" role="group" aria-label="Language switcher">
+            <button id="langHyBtn" class="px-2 py-1 rounded-md font-bold transition text-zinc-400 hover:text-white">ՀԱՅ</button>
+            <button id="langRuBtn" class="px-2 py-1 rounded-md font-bold transition bg-yellow-400 text-black">РУС</button>
+          </div>
+
+          <a id="headerIgLink" href="https://instagram.com/bell_craft_3d" target="_blank" rel="noopener"
+             class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-900/80 hover:bg-yellow-400/15 border border-yellow-400/30 text-[11px] font-mono text-zinc-200 hover:text-yellow-300 transition shrink-0">
+            <svg class="w-3.5 h-3.5 text-yellow-400 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+            <span id="headerIgText" class="hidden sm:inline">@bell_craft_3d</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Search Input -->
+      <div class="relative">
+        <svg class="w-4 h-4 text-yellow-400/80 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+        </svg>
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="Деталь, марка авто, OEM или BC-001..."
+          class="w-full bg-zinc-900/80 border border-zinc-800 focus:border-yellow-400 rounded-xl pl-10 pr-10 py-2.5 text-[13px] sm:text-sm text-white placeholder-zinc-500 outline-none transition"
+        />
+        <button id="clearSearchBtn" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-yellow-400 p-1" aria-label="Clear search">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Armenia Delivery & Lead-time Info Strip (Draggable + Scrollable) -->
+      <div class="scroll-fade-wrap mt-2.5" style="--fade-bg: rgba(8, 8, 9, 0.96);">
+        <div class="h-scroll-strip gap-2 text-[11px] font-mono text-zinc-300 pr-4">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-yellow-400/10 border border-yellow-400/25 text-yellow-300">
+            <span class="w-1.5 h-1.5 rounded-full bg-yellow-400"></span>
+            <span data-i18n="infoPickup">Раздан: самовывоз 0 ֏</span>
+          </span>
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-zinc-900/85 border border-zinc-800 text-zinc-300">
+            <span data-i18n="infoDelivery">Ереван: +2 000 ֏ · Области: 2 000–6 000 ֏</span>
+          </span>
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-zinc-900/85 border border-zinc-800 text-zinc-400">
+            <span data-i18n="infoLeadTime">Печать 2–3 дня</span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filter Chips (Draggable + Scrollable with Fade Edges) -->
+    <div class="max-w-3xl mx-auto px-4 pb-3 space-y-2">
+      <div class="scroll-fade-wrap" style="--fade-bg: rgba(8, 8, 9, 0.96);">
+        <div id="categoryChips" class="h-scroll-strip gap-1.5 pr-4"></div>
+      </div>
+      <div class="scroll-fade-wrap" style="--fade-bg: rgba(8, 8, 9, 0.96);">
+        <div id="brandChips" class="h-scroll-strip gap-1.5 pr-4"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Catalog -->
+  <main class="relative z-10 flex-1 max-w-3xl w-full mx-auto px-4 pt-3 pb-28">
+    <div class="flex items-center justify-between mb-3">
+      <span id="resultsCount" class="font-mono text-xs text-zinc-300 drop-shadow">Найдено: 10 деталей</span>
+      <span class="font-mono text-[11px] text-yellow-400/80">BELLCRAFT3D · AMD</span>
+    </div>
+
+    <!-- Catalog List -->
+    <div id="catalogGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+    <!-- Custom Print by Sample / Photo Banner -->
+    <div class="mt-5 rounded-2xl glass-card border border-yellow-400/35 p-4 shadow-lg">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="space-y-1">
+          <div class="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-yellow-400">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            <span data-i18n="customBadge">Индивидуальное 3D-моделирование</span>
+          </div>
+          <h3 class="text-sm sm:text-base font-bold text-white leading-snug" data-i18n="customTitle">Нет нужной детали? Изготовим по образцу или фото</h3>
+          <p class="text-xs text-zinc-300 leading-relaxed" data-i18n="customDesc">Сломалась редкая шестерня, клипса или крепление? Пришлите фото или сломанную деталь в Раздане — снимем размеры и напечатаем из ABS-GF, Nylon или ASA за 2–3 дня.</p>
+        </div>
+        <button id="openCustomModalBtn" class="shrink-0 px-4 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-black font-bold text-xs sm:text-sm transition active:scale-[0.98] shadow-md shadow-yellow-400/15" data-i18n="customBtn">
+          Заказать по образцу →
+        </button>
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden py-14 text-center">
+      <div class="w-12 h-12 rounded-2xl glass-card border border-yellow-400/30 flex items-center justify-center mx-auto mb-3 text-yellow-400">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      </div>
+      <p class="text-sm font-medium text-white mb-1" data-i18n="emptyTitle">Детали не найдены</p>
+      <p class="text-xs text-zinc-400 mb-4" data-i18n="emptyDesc">Попробуйте изменить запрос, сбросить фильтры или закажите печать по образцу</p>
+      <div class="flex items-center justify-center gap-2">
+        <button id="resetFiltersBtn" class="px-4 py-2 rounded-xl bg-zinc-800 text-white text-xs font-semibold hover:bg-zinc-700 transition" data-i18n="resetFilters">Сбросить фильтры</button>
+        <button id="emptyCustomBtn" class="px-4 py-2 rounded-xl bg-yellow-400 text-black text-xs font-bold hover:bg-yellow-300 transition" data-i18n="customBtnShort">По образцу</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Floating Multi-Item Cart Bar (Scrollable Title on Armenian + Fixed Action Button) -->
+  <div id="floatingCartBar" class="hidden fixed bottom-3 inset-x-0 z-30 px-3 pointer-events-none">
+    <div class="max-w-3xl mx-auto pointer-events-auto">
+      <div id="openCartBtn" role="button" tabindex="0" class="w-full cursor-pointer rounded-2xl bg-yellow-400 hover:bg-yellow-300 text-black px-3.5 py-2.5 shadow-[0_10px_35px_rgba(250,204,21,0.3)] border border-yellow-300 flex items-center justify-between gap-2.5 transition active:scale-[0.99]">
+        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+          <div class="w-8 h-8 rounded-xl bg-black text-yellow-400 font-mono font-bold text-xs flex items-center justify-center shrink-0" id="cartBarCount">1</div>
+          <div class="scroll-fade-wrap flex-1 min-w-0" style="--fade-bg: #FACC15;">
+            <div class="h-scroll-strip flex-col !items-start text-left pr-2">
+              <div class="text-xs font-extrabold leading-tight whitespace-nowrap" id="cartBarTitle">Корзина заказа</div>
+              <div class="font-mono text-[11px] text-black/80 whitespace-nowrap" id="cartBarSubtitle">1 позиция</div>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="font-mono text-xs sm:text-sm font-extrabold whitespace-nowrap" id="cartBarTotal">0 ֏</span>
+          <span class="px-2.5 py-1.5 rounded-lg bg-black text-yellow-400 text-xs font-bold whitespace-nowrap" data-i18n="cartCheckoutShort">Оформить →</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Brand Footer (Click logo to unlock Owner Mode) -->
+  <footer class="relative z-10 border-t border-yellow-400/20 glass-footer py-6 px-4 mb-16">
+    <div class="max-w-3xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+      <button id="ownerTriggerBtn" type="button" class="group flex items-center gap-3 text-left focus:outline-none" title="BellCraft3D">
+        <div class="w-9 h-9 rounded-lg bg-black border border-yellow-400/40 group-hover:border-yellow-400 flex items-center justify-center transition shrink-0">
+          <svg class="w-6 h-6" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="11" y="9" width="42" height="44" rx="4" stroke="#FFFFFF" stroke-width="2.8"/>
+            <path d="M11 19H53" stroke="#FACC15" stroke-width="2.2"/>
+            <path d="M27 19V25L32 29L37 25V19" fill="#FACC15"/>
+            <path d="M23 36L32 31L41 36V45L32 50L23 45V36Z" stroke="#FACC15" stroke-width="2.3" stroke-linejoin="round"/>
+            <path d="M23 36L32 41L41 36" stroke="#FACC15" stroke-width="2.1" stroke-linejoin="round"/>
+            <path d="M32 41V50" stroke="#FACC15" stroke-width="2.1"/>
+            <path d="M15 53H49" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="font-bold text-sm text-white tracking-wide">BELLCRAFT <span class="text-yellow-400">PRINTING</span></span>
+            <svg id="ownerLockIcon" class="w-3 h-3 text-yellow-400/60 group-hover:text-yellow-400 transition" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </div>
+          <div class="text-[11px] text-zinc-400" data-i18n="footerLocation">г. Раздан, Армения · Изготовление 2–3 дня · Доставка по РА</div>
+        </div>
+      </button>
+      <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2">
+        <a id="footerPhoneLink" href="#" class="hidden text-xs font-mono text-zinc-200 hover:text-yellow-300 border border-zinc-800 hover:border-yellow-400/50 rounded-lg px-3 py-1.5 transition"></a>
+        <a id="footerIgLink" href="https://instagram.com/bell_craft_3d" target="_blank" rel="noopener" class="text-xs font-mono text-yellow-300 hover:text-black hover:bg-yellow-400 border border-yellow-400/40 rounded-lg px-3 py-1.5 transition">
+          instagram.com/bell_craft_3d
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Hidden File Input for Owner Photo Uploads -->
+  <input type="file" id="photoUploadInput" accept="image/*" class="hidden" />
+
+  <!-- Image Lightbox Modal -->
+  <div id="lightboxModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-4">
+    <div class="relative w-full max-w-lg bg-zinc-950 border border-yellow-400/35 rounded-2xl overflow-hidden shadow-2xl">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-zinc-800/80">
+        <div class="flex items-center gap-2">
+          <span id="lbSku" class="font-mono text-xs text-black bg-yellow-400 font-bold px-2 py-0.5 rounded">BC-001</span>
+          <span id="lbMat" class="font-mono text-xs text-zinc-400">ABS-GF</span>
+        </div>
+        <button id="closeLightboxBtn" class="p-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-yellow-400 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="lbImageContainer" class="aspect-[4/3] w-full bg-[#18181b] flex items-center justify-center overflow-hidden"></div>
+      <div class="p-4 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h3 id="lbTitle" class="text-sm font-bold text-white leading-snug"></h3>
+          <p id="lbCar" class="text-xs text-zinc-400 truncate mt-0.5"></p>
+        </div>
+        <button id="lbAddToCartBtn" class="shrink-0 px-4 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-black text-xs font-bold transition" data-i18n="addToCart">
+          + В корзину
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Multi-Item Cart & Checkout Bottom Sheet -->
+  <div id="cartModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/85 backdrop-blur-sm">
+    <div class="w-full max-w-lg bg-zinc-950 border-t sm:border border-yellow-400/35 rounded-t-3xl sm:rounded-2xl p-5 animate-sheet shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="w-10 h-1 bg-yellow-400/50 rounded-full mx-auto mb-4 sm:hidden"></div>
+
+      <div class="flex items-center justify-between gap-3 mb-3">
+        <div>
+          <span class="font-mono text-[10px] uppercase tracking-widest text-yellow-400" data-i18n="cartHeaderTag">Оформление заказа</span>
+          <h2 class="text-lg font-extrabold text-white" data-i18n="cartTitle">Корзина деталей</h2>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="clearCartBtn" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-red-950/60 border border-zinc-800 text-[11px] font-mono text-zinc-400 hover:text-red-300 transition" data-i18n="cartClear">Очистить</button>
+          <button id="closeCartModalBtn" class="p-2 rounded-xl bg-zinc-900 text-zinc-400 hover:text-yellow-400 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Cart Items List -->
+      <div id="cartItemsList" class="space-y-2 mb-4"></div>
+
+      <!-- Car Model & Delivery Details -->
+      <div class="bg-zinc-900/70 border border-zinc-800 rounded-xl p-3.5 mb-3 space-y-2.5">
+        <div>
+          <label class="block text-[11px] font-mono text-zinc-400 mb-1" data-i18n="carModelLabel">Марка, модель и год авто (для проверки посадки)</label>
+          <input id="orderCarModelInput" type="text" placeholder="Например: BMW E46 2003 / Toyota Camry 50" class="w-full bg-zinc-950 border border-zinc-800 focus:border-yellow-400 rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-600 outline-none" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-mono text-zinc-400 mb-1" data-i18n="deliveryMethodLabel">Получение / Доставка по РА</label>
+            <select id="orderDeliverySelect" class="w-full bg-zinc-950 border border-zinc-800 focus:border-yellow-400 rounded-lg px-2.5 py-2 text-xs text-white outline-none">
+              <option value="pickup" data-i18n="delPickup">Самовывоз — г. Раздан (0 ֏)</option>
+              <option value="yerevan" data-i18n="delYerevan">Доставка в Ереван (+2 000 ֏)</option>
+              <option value="regions" data-i18n="delRegions">Доставка по областям РА (2 000–6 000 ֏)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-mono text-zinc-400 mb-1" data-i18n="clientPhoneLabel">Ваш телефон для связи</label>
+            <input id="clientPhoneInput" type="tel" placeholder="+374 XX XXX XXX" class="w-full bg-zinc-950 border border-zinc-800 focus:border-yellow-400 rounded-lg px-3 py-2 font-mono text-xs text-white placeholder-zinc-600 outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Cost Breakdown: Parts + Delivery + Total -->
+      <div class="bg-zinc-900/90 border border-yellow-400/25 rounded-xl p-3.5 mb-3 space-y-1.5">
+        <div class="flex items-center justify-between text-xs text-zinc-400">
+          <span data-i18n="subtotalLabel">Детали:</span>
+          <span id="orderSubtotalPrice" class="font-mono text-zinc-200">0 ֏</span>
+        </div>
+        <div class="flex items-center justify-between text-xs text-zinc-400">
+          <span data-i18n="deliveryCostLabel">Доставка:</span>
+          <span id="orderDeliveryPrice" class="font-mono text-zinc-200">0 ֏</span>
+        </div>
+        <div class="pt-1.5 border-t border-zinc-800 flex items-center justify-between">
+          <span class="text-xs font-bold text-white" data-i18n="totalLabel">Итого к оплате:</span>
+          <span id="orderTotalPrice" class="font-mono text-base font-extrabold text-yellow-400">0 ֏</span>
+        </div>
+      </div>
+
+      <!-- Generated Order Message Preview -->
+      <div class="mb-4">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-[11px] font-mono text-zinc-500" data-i18n="msgPreviewLabel">Текст заявки:</span>
+          <button id="copyOrderTextBtn" class="text-[11px] font-mono text-yellow-400 hover:text-yellow-300 underline" data-i18n="copyBtn">Скопировать</button>
+        </div>
+        <pre id="orderMessagePreview" class="bg-zinc-900/80 border border-zinc-800 rounded-xl p-3 text-xs text-zinc-300 font-mono whitespace-pre-wrap break-words"></pre>
+      </div>
+
+      <!-- Action Buttons (Telegram WebApp Bot + Instagram + Telegram Link + Call) -->
+      <div class="space-y-2.5">
+        <button id="sendTgBotDirectBtn" class="hidden w-full flex items-center justify-center gap-2.5 py-3.5 px-4 rounded-xl bg-sky-400 hover:bg-sky-300 text-black font-extrabold text-sm transition active:scale-[0.99] shadow-lg shadow-sky-400/20">
+          <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+          <span data-i18n="sendBotBtn">Отправить заказ боту</span>
+        </button>
+
+        <button id="sendIgBtn" class="w-full flex items-center justify-center gap-2.5 py-3.5 px-4 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-black font-extrabold text-sm transition active:scale-[0.99] shadow-lg shadow-yellow-400/15">
+          <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+          <span data-i18n="sendIgBtn">Заказать в Instagram Direct</span>
+        </button>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <a id="sendTgBtn" href="#" target="_blank" rel="noopener" class="flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-white font-semibold text-xs sm:text-sm transition active:scale-[0.99]">
+            <svg class="w-4 h-4 text-yellow-400 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+            <span data-i18n="sendTgBtn">Отправить в Telegram</span>
+          </a>
+
+          <a id="callOrderBtn" href="#" class="hidden flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-yellow-400/35 text-yellow-300 font-semibold text-xs sm:text-sm transition active:scale-[0.99]">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z"/></svg>
+            <span id="callOrderBtnText" data-i18n="callBtn">Позвонить</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Print by Sample / Photo Modal -->
+  <div id="customOrderModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/85 backdrop-blur-sm">
+    <div class="w-full max-w-lg bg-zinc-950 border-t sm:border border-yellow-400/40 rounded-t-3xl sm:rounded-2xl p-5 animate-sheet shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="w-10 h-1 bg-yellow-400/50 rounded-full mx-auto mb-4 sm:hidden"></div>
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <span class="font-mono text-[10px] uppercase tracking-widest text-yellow-400" data-i18n="customModalTag">Индивидуальный заказ · 2–3 дня</span>
+          <h2 class="text-lg font-extrabold text-white" data-i18n="customModalTitle">3D-печать по образцу или фото</h2>
+        </div>
+        <button id="closeCustomModalBtn" class="p-2 rounded-xl bg-zinc-900 text-zinc-400 hover:text-yellow-400 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="space-y-3 mb-4">
+        <div>
+          <label class="block text-[11px] font-mono text-zinc-400 mb-1" data-i18n="customCarLabel">Марка, модель и год автомобиля *</label>
+          <input id="customCarInput" type="text" placeholder="Например: Mercedes W211 2005 / Hyundai Elantra" class="w-full bg-zinc-900 border border-zinc-800 focus:border-yellow-400 rounded-xl px-3 py-2.5 text-sm text-white placeholder-zinc-600 outline-none" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-mono text-zinc-400 mb-1" data-i18n="customPartLabel">Какая деталь сломалась и есть ли образец? *</label>
+          <textarea id="customDescInput" rows="3" placeholder="Опишите деталь (например: шестерня заслонки печки, клипса бампера, крепление фары) и укажите, есть ли старая деталь для замеров..." class="w-full bg-zinc-900 border border-zinc-800 focus:border-yellow-400 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-600 outline-none resize-none"></textarea>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-mono text-zinc-400 mb-1" data-i18n="customDeliveryLabel">Город / Доставка</label>
+            <select id="customDeliverySelect" class="w-full bg-zinc-900 border border-zinc-800 focus:border-yellow-400 rounded-xl px-3 py-2.5 text-xs text-white outline-none">
+              <option value="pickup" data-i18n="delPickup">Самовывоз — г. Раздан (0 ֏)</option>
+              <option value="yerevan" data-i18n="delYerevan">Доставка в Ереван (+2 000 ֏)</option>
+              <option value="regions" data-i18n="delRegions">Доставка по областям РА (2 000–6 000 ֏)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-mono text-zinc-400 mb-1" data-i18n="clientPhoneLabel">Ваш телефон для связи</label>
+            <input id="customPhoneInput" type="tel" placeholder="+374 XX XXX XXX" class="w-full bg-zinc-900 border border-zinc-800 focus:border-yellow-400 rounded-xl px-3 py-2.5 font-mono text-xs text-white placeholder-zinc-600 outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <button id="sendCustomBotBtn" class="hidden w-full flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-sky-400 hover:bg-sky-300 text-black font-extrabold text-sm transition active:scale-[0.99]">
+          <span data-i18n="sendBotBtn">Отправить заказ боту</span>
+        </button>
+        <button id="sendCustomIgBtn" class="w-full flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-black font-extrabold text-sm transition active:scale-[0.99]">
+          <span data-i18n="customSendIg">Отправить заявку в Instagram Direct</span>
+        </button>
+        <a id="sendCustomTgBtn" href="#" target="_blank" rel="noopener" class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-white font-semibold text-xs sm:text-sm transition">
+          <span data-i18n="customSendTg">Написать в Telegram (прикрепить фото)</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Owner Login Modal -->
+  <div id="ownerLoginModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-4">
+    <div class="w-full max-w-xs bg-zinc-950 border border-yellow-400/40 rounded-2xl p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-yellow-400"></span>
+          <h2 class="text-sm font-bold text-white uppercase tracking-wider">Вход владельца</h2>
+        </div>
+        <button id="closeOwnerLoginBtn" class="p-1.5 rounded-lg bg-zinc-900 text-zinc-400 hover:text-yellow-400">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <p class="text-xs text-zinc-400 mb-3">Введите PIN-код для управления каталогом и заказами BellCraft3D.</p>
+      <input id="ownerPinInput" type="password" inputmode="numeric" maxlength="12" placeholder="PIN-код"
+             class="w-full bg-zinc-900 border border-zinc-800 focus:border-yellow-400 rounded-xl px-3.5 py-2.5 text-center font-mono text-base tracking-[0.3em] text-white outline-none mb-2" />
+      <p id="ownerLoginError" class="hidden text-[11px] text-red-400 mb-2 text-center">Неверный PIN-код</p>
+      <button id="confirmOwnerLoginBtn" class="w-full py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-black font-bold text-sm transition">
+        Войти
+      </button>
+      <p class="text-[10px] font-mono text-zinc-600 text-center mt-2.5">PIN по умолчанию: 2026</p>
+    </div>
+  </div>
+
+  <!-- Owner Product Editor Modal (Add / Edit Detail) -->
+  <div id="productEditorModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/85 backdrop-blur-sm">
+    <div class="w-full max-w-md bg-zinc-950 border-t sm:border border-yellow-400/40 rounded-t-3xl sm:rounded-2xl p-5 animate-sheet shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="editorModalTitle" class="text-base font-bold text-white">Новая деталь в каталог</h2>
+        <button id="closeEditorModalBtn" class="p-2 rounded-xl bg-zinc-900 text-zinc-400 hover:text-yellow-400">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-mono text-zinc-400 mb-1">Артикул</label>
+            <input id="editSkuInput" type="text" placeholder="BC-011" class="w-full bg-zinc-900 border border-zinc-800 focus:border-yellow-400 rounded-xl px-3 py-2 font-mono text-xs text-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-mono text-zinc-400 mb-1">Цена (AMD / ֏)</label>
+            <input id="editPriceInput" type="number" placeholder="3500" class="w-full bg-zinc-900 border border-zinc-800 focus:border-yellow-400 rounded-xl px-3 py-2 font-mono text-xs text-white outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-mono text-zinc-400 mb-1">Название детали (Русский)</label>
+          <input id="editTitleInput" type="text" placeholder="Например: Шестерня привода заслонки" class="w-full bg-zinc-900 border border-zinc-800 focus:border-yellow-400 rounded-xl px-3 py-2 text-sm text-white outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-mono text-zinc-400 mb-1">Название детали (Հայերեն · необязательно)</label>
+          <input id="editTitleHyInput" type="text" placeholder="Օրինակ՝ Փականի շարժաբերի ատամնանիվ" class="w-full bg-zinc-900 border border-zinc-800 focus:border-yellow-400 rounded-xl px-3 py-2 text-sm text-white outline-none" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-mono text-zinc-400 mb-1">Для чего (Авто / Техника)</label>
+            <input id="editCarInput" type="text" placeholder="BMW E46 / Блендер Bosch" class="w-full bg-zinc-900 border border-zinc-800 focus:border-yellow-400 rounded-xl px-3 py-2 text-xs text-white outline-none" />
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-[11px] font-mono text-zinc-400">Категория</label>
+              <button type="button" id="quickNewCategoryBtn" class="text-[10px] font-mono font-bold text-yellow-400 hover:text-yellow-300">+ Новая</button>
+            </div>
+            <select id="editCategoryInput" class="w-full bg-zinc-900 border border-zinc-800 focus:border-yellow-400 rounded-xl px-3 py-2 text-xs text-white outline-none"></select>
+          </div>
+        </div>
+        <div id="quickNewCategoryBox" class="hidden bg-zinc-900/90 border border-yellow-400/35 rounded-xl p-2.5 space-y-2">
+          <div class="text-[10px] font-mono text-yellow-400 uppercase">Быстрое создание категории</div>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="quickCatRuInput" type="text" placeholder="Название (напр. Домашний блендер)" class="bg-zinc-950 border border-zinc-800 focus:border-yellow-400 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none" />
+            <input id="quickCatHyInput" type="text" placeholder="Հայերեն (необязательно)" class="bg-zinc-950 border border-zinc-800 focus:border-yellow-400 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none" />
+          </div>
+          <div class="flex justify-end gap-1.5">
+            <button type="button" id="quickCatCancelBtn" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-300 text-[11px]">Отмена</button>
+            <button type="button" id="quickCatSaveBtn" class="px-3 py-1 rounded-lg bg-yellow-400 text-black font-bold text-[11px]">Создать и выбрать</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-mono text-zinc-400 mb-1">Материал печати</label>
+            <input id="editMaterialInput" type="text" placeholder="ABS-GF / PA12" class="w-full bg-zinc-900 border border-zinc-800 focus:border-yellow-400 rounded-xl px-3 py-2 font-mono text-xs text-white outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-mono text-zinc-400 mb-1">OEM-номер (если есть)</label>
+            <input id="editOemInput" type="text" placeholder="87106-35120" class="w-full bg-zinc-900 border border-zinc-800 focus:border-yellow-400 rounded-xl px-3 py-2 font-mono text-xs text-white outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-mono text-zinc-400 mb-1">Описание / Допуски</label>
+          <textarea id="editDescInput" rows="2" placeholder="Усиленное заполнение 100%, термостойкость до 115°C..." class="w-full bg-zinc-900 border border-zinc-800 focus:border-yellow-400 rounded-xl px-3 py-2 text-xs text-white outline-none resize-none"></textarea>
+        </div>
+
+        <div class="flex items-center justify-between bg-zinc-900 border border-zinc-800 rounded-xl p-3">
+          <div class="flex items-center gap-2.5">
+            <div id="editPhotoPreview" class="w-11 h-11 rounded-lg bg-zinc-950 border border-zinc-800 flex items-center justify-center overflow-hidden text-zinc-500 text-[10px] font-mono">НЕТ</div>
+            <div>
+              <div class="text-xs font-medium text-white">Фото детали</div>
+              <div class="text-[10px] text-zinc-500">Загрузить из галереи</div>
+            </div>
+          </div>
+          <button type="button" id="editPickPhotoBtn" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-yellow-400 text-xs font-medium text-white hover:text-black transition">
+            Выбрать фото
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 mt-5">
+        <button id="deleteProductBtn" class="hidden px-3.5 py-3 rounded-xl bg-red-950/70 hover:bg-red-900/80 border border-red-800/60 text-red-200 text-xs font-semibold transition">
+          Удалить
+        </button>
+        <button id="saveProductBtn" class="flex-1 py-3 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-black font-bold text-sm transition">
+          Сохранить деталь
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Owner Orders Table Modal -->
+  <div id="ordersModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/85 backdrop-blur-sm">
+    <div class="w-full max-w-3xl bg-zinc-950 border-t sm:border border-yellow-400/40 rounded-t-3xl sm:rounded-2xl p-5 animate-sheet shadow-2xl max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between gap-3 mb-3 shrink-0">
+        <div>
+          <h2 class="text-base font-bold text-white flex items-center gap-2">
+            <span>Заказы мастерской</span>
+            <span id="ordersTotalBadge" class="font-mono text-xs bg-yellow-400 text-black font-bold px-2 py-0.5 rounded-full">0</span>
+          </h2>
+          <p class="text-xs text-zinc-400">Нажмите на заказ, чтобы открыть крупное окно с фото и списком деталей</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="exportCsvBtn" class="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-mono text-zinc-200 transition">CSV</button>
+          <button id="closeOrdersBtn" class="p-2 rounded-xl bg-zinc-900 text-zinc-400 hover:text-yellow-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Top View Switcher: Orders List vs Print Queue Summary -->
+      <div class="flex items-center justify-between gap-2 mb-3 shrink-0 flex-wrap">
+        <div class="inline-flex rounded-xl bg-zinc-900 border border-zinc-800 p-1">
+          <button id="ordersTabListBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-yellow-400 text-black transition">Список заказов</button>
+          <button id="ordersTabQueueBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-400 hover:text-white transition flex items-center gap-1.5">
+            <span>Что печатать сейчас</span>
+            <span id="printQueueCountBadge" class="px-1.5 py-0.2 rounded-full bg-yellow-400/20 text-yellow-300 font-mono text-[10px]">0</span>
+          </button>
+        </div>
+        <button id="toggleManualOrderBtn" class="px-3 py-1.5 rounded-lg bg-yellow-400 text-black text-xs font-bold hover:bg-yellow-300 transition">+ Добавить заказ</button>
+      </div>
+
+      <!-- Status Filters & Search inside Orders -->
+      <div id="ordersListToolbar" class="flex items-center justify-between gap-2 mb-3 shrink-0 flex-wrap">
+        <div id="orderStatusFilters" class="h-scroll-strip gap-1.5"></div>
+        <input id="ordersSearchInput" type="text" placeholder="Поиск по названию, авто или тел..." class="bg-zinc-900 border border-zinc-800 focus:border-yellow-400 rounded-lg px-2.5 py-1 text-xs text-white placeholder-zinc-500 outline-none w-full sm:w-52" />
+      </div>
+
+      <!-- Manual Order Form with Visual Catalog Picker -->
+      <div id="manualOrderForm" class="hidden bg-zinc-900/95 border border-yellow-400/35 rounded-xl p-3.5 mb-3 shrink-0 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-yellow-400">Новый заказ (из Direct или звонка)</span>
+          <span id="manualPickedCount" class="font-mono text-[11px] text-zinc-400">Выбрано позиций: 0</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="manualProductPicker" class="flex-1 bg-zinc-950 border border-zinc-800 focus:border-yellow-400 rounded-lg px-2.5 py-2 text-xs text-white outline-none"></select>
+          <button type="button" id="manualAddPartBtn" class="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-yellow-400 text-white hover:text-black font-bold text-xs transition shrink-0">+ Добавить деталь</button>
+        </div>
+        <div id="manualPickedChips" class="flex flex-wrap gap-1.5"></div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <input id="manualSkuSelect" type="text" placeholder="Или введите деталь вручную..." class="bg-zinc-950 border border-zinc-800 rounded-lg px-2.5 py-2 text-xs text-white outline-none" />
+          <input id="manualPhoneInput" type="tel" placeholder="Телефон (+374...)" class="bg-zinc-950 border border-zinc-800 rounded-lg px-2.5 py-2 font-mono text-xs text-white outline-none" />
+          <input id="manualAmountInput" type="text" placeholder="Сумма (напр. 7500 ֏)" class="bg-zinc-950 border border-zinc-800 rounded-lg px-2.5 py-2 font-mono text-xs text-white outline-none" />
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <input id="manualNoteInput" type="text" placeholder="Марка авто / техника / доставка" class="flex-1 bg-zinc-950 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none" />
+          <button id="saveManualOrderBtn" class="px-4 py-1.5 rounded-lg bg-yellow-400 text-black text-xs font-bold hover:bg-yellow-300">Сохранить</button>
+        </div>
+      </div>
+
+      <!-- Orders Visual List View -->
+      <div id="ordersListContainer" class="flex-1 overflow-y-auto space-y-2 pr-0.5">
+        <div id="ordersCardsList" class="space-y-2"></div>
+        <div id="ordersEmptyState" class="hidden py-10 text-center text-xs text-zinc-500">Заказов пока нет.</div>
+      </div>
+
+      <!-- Print Queue Summary View -->
+      <div id="printQueueContainer" class="hidden flex-1 overflow-y-auto space-y-2 pr-0.5">
+        <div class="bg-yellow-400/10 border border-yellow-400/30 rounded-xl px-3.5 py-2.5 text-xs text-yellow-200">
+          Сводка по всем заказам со статусом <strong>«Новый»</strong> и <strong>«В печати»</strong> — чтобы не искать детали в каталоге по кодам.
+        </div>
+        <div id="printQueueList" class="space-y-2"></div>
+        <div id="printQueueEmpty" class="hidden py-10 text-center text-xs text-zinc-500">Активных деталей для печати сейчас нет.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dedicated Order Details Window -->
+  <div id="orderDetailsModal" class="hidden fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/90 backdrop-blur-md">
+    <div class="w-full max-w-lg bg-zinc-950 border-t sm:border border-yellow-400/50 rounded-t-3xl sm:rounded-2xl p-5 animate-sheet shadow-2xl max-h-[92vh] flex flex-col">
+      <div class="flex items-start justify-between gap-3 mb-3 shrink-0">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="odDate" class="font-mono text-[11px] text-zinc-400">03.12 01:15</span>
+            <span id="odChannel" class="font-mono text-[10px] px-2 py-0.5 rounded bg-zinc-900 border border-zinc-700 text-zinc-300">Instagram</span>
+          </div>
+          <h3 class="text-base font-extrabold text-white mt-1">Состав заказа</h3>
+        </div>
+        <button id="closeOrderDetailsBtn" class="p-2 rounded-xl bg-zinc-900 text-zinc-400 hover:text-yellow-400">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-3 mb-3 shrink-0 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs text-zinc-400">Статус заказа:</span>
+          <select id="odStatusSelect" class="rounded-lg border px-2.5 py-1 text-xs font-mono outline-none bg-zinc-950"></select>
+        </div>
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <span class="text-zinc-400">Клиент / Телефон:</span>
+          <span id="odPhoneBox" class="font-mono text-white">—</span>
+        </div>
+        <div class="flex items-start justify-between gap-2 text-xs">
+          <span class="text-zinc-400 shrink-0">Авто / Доставка:</span>
+          <span id="odNote" class="text-zinc-200 text-right">—</span>
+        </div>
+        <div class="pt-1.5 border-t border-zinc-800 flex items-center justify-between text-xs">
+          <span class="text-zinc-400">Итого по заказу:</span>
+          <span id="odTotalAmount" class="font-mono text-sm font-extrabold text-yellow-400">0 ֏</span>
+        </div>
+      </div>
+
+      <div class="text-[11px] font-mono uppercase tracking-wider text-yellow-400/90 mb-2 shrink-0">Заказанные детали</div>
+      <div id="odPartsVisualList" class="flex-1 overflow-y-auto space-y-2.5 pr-0.5"></div>
+
+      <div class="pt-3 mt-3 border-t border-zinc-800 flex items-center justify-between gap-2 shrink-0">
+        <button id="odDeleteOrderBtn" class="px-3 py-2 rounded-xl bg-red-950/60 hover:bg-red-900/80 border border-red-800/50 text-red-300 text-xs font-semibold transition">Удалить заказ</button>
+        <button id="odDoneCloseBtn" class="px-5 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-black font-bold text-xs transition">Готово</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Owner Categories Manager Modal -->
+  <div id="categoriesModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/85 backdrop-blur-sm">
+    <div class="w-full max-w-md bg-zinc-950 border-t sm:border border-yellow-400/40 rounded-t-3xl sm:rounded-2xl p-5 animate-sheet shadow-2xl max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between mb-3 shrink-0">
+        <div>
+          <h2 class="text-base font-bold text-white">Категории каталога</h2>
+          <p class="text-xs text-zinc-400">Создавайте разделы под любые задачи (авто, бытовая техника и др.)</p>
+        </div>
+        <button id="closeCategoriesBtn" class="p-2 rounded-xl bg-zinc-900 text-zinc-400 hover:text-yellow-400">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="bg-zinc-900/90 border border-yellow-400/30 rounded-xl p-3 mb-3 shrink-0 space-y-2">
+        <div class="text-[11px] font-mono text-yellow-400 font-bold">+ Добавить новую категорию</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input id="newCatRuInput" type="text" placeholder="Название (напр. Домашний блендер)" class="bg-zinc-950 border border-zinc-800 focus:border-yellow-400 rounded-lg px-3 py-2 text-xs text-white outline-none" />
+          <input id="newCatHyInput" type="text" placeholder="Հայերեն (необязательно)" class="bg-zinc-950 border border-zinc-800 focus:border-yellow-400 rounded-lg px-3 py-2 text-xs text-white outline-none" />
+        </div>
+        <button id="addCategoryBtn" class="w-full py-2 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-black font-bold text-xs transition">
+          Добавить категорию
+        </button>
+      </div>
+
+      <div id="categoriesManageList" class="flex-1 overflow-y-auto space-y-2 pr-0.5"></div>
+    </div>
+  </div>
+
+  <!-- Owner Settings & Bot Integration Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/85 backdrop-blur-sm">
+    <div class="w-full max-w-md bg-zinc-950 border-t sm:border border-yellow-400/40 rounded-t-3xl sm:rounded-2xl p-5 animate-sheet shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-base font-bold text-white">Настройки и подключение ботов</h2>
+        <button id="closeSettingsBtn" class="p-2 rounded-xl bg-zinc-900 text-zinc-400 hover:text-yellow-400">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-mono text-zinc-400 mb-1">Instagram username (без @)</label>
+          <input id="igInput" type="text" placeholder="bell_craft_3d" class="w-full bg-zinc-900 border border-zinc-800 focus:border-yellow-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-mono text-zinc-400 mb-1">Telegram бот / менеджер (username без @)</label>
+          <input id="tgInput" type="text" placeholder="bellcraft3d_bot" class="w-full bg-zinc-900 border border-zinc-800 focus:border-yellow-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-mono text-zinc-400 mb-1">Телефон для звонков</label>
+          <input id="phoneInput" type="tel" placeholder="+374 XX XXX XXX" class="w-full bg-zinc-900 border border-zinc-800 focus:border-yellow-400 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-mono text-zinc-400 mb-1">PIN-код входа владельца</label>
+          <input id="newPinInput" type="text" inputmode="numeric" maxlength="12" placeholder="2026" class="w-full bg-zinc-900 border border-zinc-800 focus:border-yellow-400 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white outline-none" />
+        </div>
+        <div class="pt-2 border-t border-zinc-800">
+          <label class="block text-xs font-mono text-yellow-400 mb-1">Bot / CRM Webhook URL (POST JSON)</label>
+          <p class="text-[11px] text-zinc-400 mb-1.5">Сюда сайт автоматически отправляет JSON каждого нового заказа (для Telegram-бота, n8n, Make или Google Apps Script).</p>
+          <input id="webhookInput" type="url" placeholder="https://your-bot-server.com/webhook/order" class="w-full bg-zinc-900 border border-zinc-800 focus:border-yellow-400 rounded-xl px-3 py-2 text-xs font-mono text-white outline-none" />
+        </div>
+      </div>
+      <button id="saveSettingsBtn" class="mt-5 w-full py-3 rounded-xl bg-yellow-400 text-black font-bold text-sm hover:bg-yellow-300 transition">Сохранить настройки</button>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div id="toastText" class="bg-yellow-400 text-black font-bold text-xs px-4 py-2.5 rounded-full shadow-xl whitespace-nowrap"></div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. DEFAULT SETTINGS & TRANSLATIONS (RU / HY)
+    // =========================================================
+    const DEFAULT_SETTINGS = {
+      telegram: '',
+      instagram: 'bell_craft_3d',
+      phone: '+374 93 000 000',
+      webhookUrl: '',
+      adminPin: '2026'
+    };
+
+    const I18N = {
+      ru: {
+        searchPlaceholder: 'Деталь, марка авто, OEM или BC-001...',
+        infoPickup: 'Раздан: самовывоз 0 ֏',
+        infoDelivery: 'Ереван: +2 000 ֏ · Области: 2 000–6 000 ֏',
+        infoLeadTime: 'Печать 2–3 дня',
+        foundCount: (n) => `Найдено: ${n} дет.`,
+        allCategories: 'Все детали',
+        allBrands: 'Все авто',
+        addToCart: '+ В корзину',
+        inCartPcs: (n) => `${n} шт.`,
+        customBadge: 'Индивидуальное 3D-моделирование',
+        customTitle: 'Нет нужной детали? Изготовим по образцу или фото',
+        customDesc: 'Сломалась редкая шестерня, клипса или крепление? Пришлите фото или сломанную деталь в Раздане — снимем размеры и напечатаем из ABS-GF, Nylon или ASA за 2–3 дня.',
+        customBtn: 'Заказать по образцу →',
+        customBtnShort: 'По образцу',
+        emptyTitle: 'Детали не найдены',
+        emptyDesc: 'Попробуйте изменить запрос, сбросить фильтры или закажите печать по образцу',
+        resetFilters: 'Сбросить фильтры',
+        cartBarTitle: 'Корзина заказа',
+        cartBarItems: (n) => `${n} поз. в списке`,
+        cartCheckoutShort: 'Оформить →',
+        footerLocation: 'г. Раздан, Армения · Изготовление 2–3 дня · Доставка по РА',
+        cartHeaderTag: 'Оформление заказа',
+        cartTitle: 'Корзина деталей',
+        cartClear: 'Очистить',
+        carModelLabel: 'Марка, модель и год авто (для проверки посадки)',
+        carModelPlaceholder: 'Например: BMW E46 2003 / Toyota Camry 50',
+        deliveryMethodLabel: 'Получение / Доставка по РА',
+        delPickup: 'Самовывоз — г. Раздан (0 ֏)',
+        delYerevan: 'Доставка в Ереван (+2 000 ֏)',
+        delRegions: 'Доставка по областям РА (2 000–6 000 ֏)',
+        clientPhoneLabel: 'Ваш телефон для связи',
+        subtotalLabel: 'Детали:',
+        deliveryCostLabel: 'Доставка:',
+        totalLabel: 'Итого к оплате:',
+        msgPreviewLabel: 'Текст заявки:',
+        copyBtn: 'Скопировать',
+        sendBotBtn: 'Отправить заказ боту',
+        sendIgBtn: 'Заказать в Instagram Direct',
+        sendTgBtn: 'Отправить в Telegram',
+        callBtn: 'Позвонить',
+        customModalTag: 'Индивидуальный заказ · 2–3 дня',
+        customModalTitle: '3D-печать по образцу или фото',
+        customCarLabel: 'Марка, модель и год автомобиля *',
+        customPartLabel: 'Какая деталь сломалась и есть ли образец? *',
+        customDeliveryLabel: 'Город / Доставка',
+        customSendIg: 'Отправить заявку в Instagram Direct',
+        customSendTg: 'Написать в Telegram (прикрепить фото)',
+        adminBarTitle: 'ВЛАДЕЛЕЦ · BellCraft3D',
+        adminAddBtn: '+ Деталь',
+        adminCatBtn: 'Категории',
+        adminOrdersBtn: 'Заказы',
+        adminSettingsBtn: 'Настройки',
+        toastAdded: 'Добавлено в корзину',
+        toastCopied: 'Текст заказа скопирован',
+        toastIgCopied: 'Заявка скопирована — вставьте в Direct @',
+        toastFillCustom: 'Укажите марку авто и описание детали',
+        toastBotSent: 'Заказ передан боту!'
+      },
+      hy: {
+        searchPlaceholder: 'Դետալ, մեքենայի մակնիշ, OEM կամ BC-001...',
+        infoPickup: 'Հրազդան. ինքնաբերում 0 ֏',
+        infoDelivery: 'Երևան՝ +2 000 ֏ · Մարզեր՝ 2 000–6 000 ֏',
+        infoLeadTime: 'Տպագրություն 2–3 օր',
+        foundCount: (n) => `Գտնվել է՝ ${n} դետալ`,
+        allCategories: 'Բոլոր դետալները',
+        allBrands: 'Բոլոր մեքենաները',
+        addToCart: '+ Զամբյուղ',
+        inCartPcs: (n) => `${n} հատ`,
+        customBadge: 'Անհատական 3D մոդելավորում',
+        customTitle: 'Չկա՞ անհրաժեշտ դետալը։ Կպատրաստենք նմուշով կամ նկարով',
+        customDesc: 'Կոտրվե՞լ է հազվագյուտ ատամնանիվ, կլիպս կամ ամրակ։ Ուղարկեք նկարը կամ բերեք հին դետալը Հրազդանում՝ կչափագրենք և կտպենք ABS-GF, Nylon կամ ASA նյութից 2–3 օրում։',
+        customBtn: 'Պատվիրել նմուշով →',
+        customBtnShort: 'Նմուշով',
+        emptyTitle: 'Դետալներ չեն գտնվել',
+        emptyDesc: 'Փորձեք փոխել որոնումը, մաքրել ֆիլտրերը կամ պատվիրել նմուշով',
+        resetFilters: 'Մաքրել ֆիլտրերը',
+        cartBarTitle: 'Պատվերի զամբյուղ',
+        cartBarItems: (n) => `${n} անուն դետալ`,
+        cartCheckoutShort: 'Ձևակերպել →',
+        footerLocation: 'ք. Հրազդան, Հայաստան · Պատրաստում 2–3 օր · Առաքում ՀՀ-ում',
+        cartHeaderTag: 'Պատվերի ձևակերպում',
+        cartTitle: 'Դետալների զամբյուղ',
+        cartClear: 'Մաքրել',
+        carModelLabel: 'Մեքենայի մակնիշը, մոդելը և տարեթիվը',
+        carModelPlaceholder: 'Օրինակ՝ BMW E46 2003 / Toyota Camry 50',
+        deliveryMethodLabel: 'Ստացում / Առաքում ՀՀ-ում',
+        delPickup: 'Ինքնաբերում — ք. Հրազդան (0 ֏)',
+        delYerevan: 'Առաքում Երևան (+2 000 ֏)',
+        delRegions: 'Առաքում ՀՀ մարզեր (2 000–6 000 ֏)',
+        clientPhoneLabel: 'Ձեր հեռախոսահամարը',
+        subtotalLabel: 'Դետալներ՝',
+        deliveryCostLabel: 'Առաքում՝',
+        totalLabel: 'Ընդամենը վճարման՝',
+        msgPreviewLabel: 'Պատվերի տեքստը՝',
+        copyBtn: 'Պատճենել',
+        sendBotBtn: 'Ուղարկել պատվերը բոտին',
+        sendIgBtn: 'Պատվիրել Instagram Direct-ով',
+        sendTgBtn: 'Ուղարկել Telegram-ով',
+        callBtn: 'Զանգահարել',
+        customModalTag: 'Անհատական պատվեր · 2–3 օր',
+        customModalTitle: '3D տպագրություն նմուշով կամ նկարով',
+        customCarLabel: 'Մեքենայի մակնիշը, մոդելը և տարեթիվը *',
+        customPartLabel: 'Ի՞նչ դետալ է կոտրվել և կա՞ նմուշը *',
+        customDeliveryLabel: 'Քաղաք / Առաքում',
+        customSendIg: 'Ուղարկել հայտը Instagram Direct',
+        customSendTg: 'Գրել Telegram-ով (կցել նկար)',
+        adminBarTitle: 'ՍԵՓԱԿԱՆԱՏԵՐ · BellCraft3D',
+        adminAddBtn: '+ Դետալ',
+        adminCatBtn: 'Կատեգորիաներ',
+        adminOrdersBtn: 'Պատվերներ',
+        adminSettingsBtn: 'Կարգավորումներ',
+        toastAdded: 'Ավելացվել է զամբյուղում',
+        toastCopied: 'Պատվերի տեքստը պատճենված է',
+        toastIgCopied: 'Տեքստը պատճենվեց — տեղադրեք Direct-ում @',
+        toastFillCustom: 'Նշեք մեքենայի մակնիշը և դետալի նկարագրությունը',
+        toastBotSent: 'Պատվերը ուղարկվեց բոտին'
+      }
+    };
+
+    const DEFAULT_CATEGORIES = [
+      { ru: 'Салон и клипсы', hy: 'Սրահ և կլիպսներ' },
+      { ru: 'Кузов и заглушки', hy: 'Թափք և փակիչներ' },
+      { ru: 'Механизмы и шестерни', hy: 'Մեխանիզմներ և ատամնանիվներ' },
+      { ru: 'Подкапотка и обдув', hy: 'Շարժիչի հատված և օդափոխություն' }
+    ];
+
+    const CAD_RENDERS = {
+      1: `<svg viewBox="0 0 320 200" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="bg1" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#3f3f46"/><stop offset="100%" stop-color="#18181b"/></radialGradient>
+              <linearGradient id="metal1" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#e4e4e7"/><stop offset="45%" stop-color="#71717a"/><stop offset="100%" stop-color="#27272a"/></linearGradient>
+              <linearGradient id="bore1" x1="100%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#18181b"/><stop offset="55%" stop-color="#a1a1aa"/><stop offset="100%" stop-color="#3f3f46"/></linearGradient>
+            </defs>
+            <rect width="320" height="200" fill="url(#bg1)"/>
+            <ellipse cx="174" cy="108" rx="64" ry="59" fill="rgba(0,0,0,0.45)"/>
+            <g transform="translate(156, 98)">
+              <circle r="60" fill="url(#metal1)" stroke="#d4d4d8" stroke-width="1.2"/>
+              <g fill="#27272a" opacity="0.85">
+                <ellipse cx="0" cy="-54" rx="14" ry="6"/><ellipse cx="47" cy="-27" rx="14" ry="6" transform="rotate(60 47 -27)"/>
+                <ellipse cx="47" cy="27" rx="14" ry="6" transform="rotate(120 47 27)"/><ellipse cx="0" cy="54" rx="14" ry="6"/>
+                <ellipse cx="-47" cy="27" rx="14" ry="6" transform="rotate(60 -47 27)"/><ellipse cx="-47" cy="-27" rx="14" ry="6" transform="rotate(120 -47 -27)"/>
+              </g>
+              <circle r="44" fill="none" stroke="#18181b" stroke-width="4" opacity="0.7"/>
+              <circle r="41" fill="url(#bore1)" stroke="#e4e4e7" stroke-width="0.9"/>
+              <circle r="24" fill="#18181b" stroke="#71717a" stroke-width="1.5"/>
+              <rect x="-24" y="-3" width="5" height="6" rx="1" fill="#a1a1aa"/><rect x="19" y="-3" width="5" height="6" rx="1" fill="#a1a1aa"/>
+            </g>
+          </svg>`,
+      2: `<svg viewBox="0 0 320 200" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="bg2" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#3f3f46"/><stop offset="100%" stop-color="#18181b"/></radialGradient>
+              <linearGradient id="capL" x1="0%" y1="0%" x2="100%" y2="85%"><stop offset="0%" stop-color="#18181b"/><stop offset="48%" stop-color="#d4d4d8"/><stop offset="72%" stop-color="#3f3f46"/><stop offset="100%" stop-color="#09090b"/></linearGradient>
+              <linearGradient id="capR" x1="0%" y1="0%" x2="100%" y2="85%"><stop offset="0%" stop-color="#27272a"/><stop offset="45%" stop-color="#a1a1aa"/><stop offset="75%" stop-color="#3f3f46"/><stop offset="100%" stop-color="#18181b"/></linearGradient>
+            </defs>
+            <rect width="320" height="200" fill="url(#bg2)"/>
+            <path d="M82 66 C98 54, 118 54, 130 62 L144 148 C130 156, 108 154, 96 138 L78 86 Z" fill="rgba(0,0,0,0.42)"/>
+            <path d="M158 52 C174 40, 194 40, 206 48 L220 134 C206 142, 184 140, 172 124 L154 72 Z" fill="rgba(0,0,0,0.42)"/>
+            <path d="M78 62 C94 50, 114 50, 126 58 L140 144 C126 152, 104 150, 92 134 L74 82 Z" fill="url(#capL)" stroke="#71717a" stroke-width="0.9"/>
+            <path d="M104 53 L118 148" stroke="#f4f4f5" stroke-width="1.4" opacity="0.55"/>
+            <path d="M154 48 C170 36, 190 36, 202 44 L216 130 C202 138, 180 136, 168 120 L150 68 Z" fill="url(#capR)" stroke="#71717a" stroke-width="0.9"/>
+            <path d="M180 39 L194 134" stroke="#e4e4e7" stroke-width="1.2" opacity="0.45"/>
+          </svg>`,
+      3: `<svg viewBox="0 0 320 200" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="bg3" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#3f3f46"/><stop offset="100%" stop-color="#18181b"/></radialGradient>
+              <linearGradient id="trayBody" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#3f3f46"/><stop offset="50%" stop-color="#a1a1aa"/><stop offset="100%" stop-color="#27272a"/></linearGradient>
+              <linearGradient id="trayPocket" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#18181b"/><stop offset="65%" stop-color="#71717a"/><stop offset="100%" stop-color="#27272a"/></linearGradient>
+            </defs>
+            <rect width="320" height="200" fill="url(#bg3)"/>
+            <g transform="translate(160, 104) rotate(-32)">
+              <path d="M-95 -24 L45 -28 L55 -16 L98 -16 L98 16 L55 16 L45 28 L-95 24 Z" fill="url(#trayBody)" stroke="#d4d4d8" stroke-width="1"/>
+              <path d="M-95 -24 L45 -28 L42 -20 L-92 -17 Z" fill="#18181b"/><path d="M-95 24 L45 28 L42 20 L-92 17 Z" fill="#18181b"/>
+              <rect x="-58" y="-13" width="84" height="26" rx="13" fill="url(#trayPocket)" stroke="#52525b" stroke-width="1.2"/>
+              <rect x="56" y="-11" width="34" height="22" rx="2" fill="#e4e4e7" stroke="#52525b" stroke-width="1"/>
+            </g>
+          </svg>`,
+      4: `<svg viewBox="0 0 320 200" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="bg4" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#52525b"/><stop offset="100%" stop-color="#27272a"/></radialGradient>
+              <linearGradient id="hookDark" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#3f3f46"/><stop offset="45%" stop-color="#18181b"/><stop offset="100%" stop-color="#09090b"/></linearGradient>
+            </defs>
+            <rect width="320" height="200" fill="url(#bg4)"/>
+            <path d="M98 122 L152 104 L188 118 L166 144 L112 152 L84 140 Z" fill="rgba(0,0,0,0.34)"/>
+            <g transform="translate(154, 96) rotate(16)">
+              <rect x="-56" y="-8" width="28" height="16" rx="2" fill="#09090b" stroke="#3f3f46" stroke-width="0.9"/>
+              <rect x="-30" y="-11" width="24" height="22" rx="2" fill="#18181b" stroke="#3f3f46" stroke-width="0.9"/>
+              <rect x="-8" y="-19" width="9" height="38" rx="4" fill="url(#hookDark)" stroke="#52525b" stroke-width="1"/>
+              <path d="M1 -13 L26 -13 C35 -13, 39 -7, 39 0 L39 10 C39 16, 33 19, 25 19 L6 19 L6 11 L24 11 C28 11, 29 9, 29 5 L29 -2 C29 -5, 27 -6, 23 -6 L1 -6 Z" fill="url(#hookDark)" stroke="#71717a" stroke-width="1"/>
+            </g>
+          </svg>`
+    };
+
+    const INITIAL_PRODUCTS = [
+      {
+        id: 1,
+        sku: 'BC-001',
+        title: 'Кольцо-фиксатор с 6 выемками (усиленное)',
+        titleHy: 'Ամրացնող օղակ 6 փոսիկներով (ուժեղացված)',
+        car: 'Универсальное / VAG / BMW',
+        category: 'Механизмы и шестерни',
+        material: 'ABS-GF',
+        zone: 'Салон / Узел фиксации',
+        oem: 'BC-RING-06',
+        price: 3500,
+        desc: 'Стеклонаполненный ABS-GF, внутренние зацепы с повышенной жёсткостью.',
+        photo: null
+      },
+      {
+        id: 2,
+        sku: 'BC-002',
+        title: 'Накладки / заглушки кузова (комплект 2 шт.)',
+        titleHy: 'Թափքի պաշտպանիչ փակիչներ (կոմպլեկտ 2 հատ)',
+        car: 'Mercedes-Benz / BMW / Audi',
+        category: 'Кузов и заглушки',
+        material: 'ASA',
+        zone: 'Экстерьер / Бампер',
+        oem: 'BC-CAP-PAIR',
+        price: 5000,
+        desc: 'Устойчивый к УФ-лучам и перепадам температур пластик ASA, точная геометрия.',
+        photo: null
+      },
+      {
+        id: 3,
+        sku: 'BC-003',
+        title: 'Вставка-ниша центральной консоли',
+        titleHy: 'Կենտրոնական կոնսոլի ներդիր-խորշ',
+        car: 'Toyota / Lexus / Nissan',
+        category: 'Салон и клипсы',
+        material: 'ABS-GF',
+        zone: 'Центральный тоннель',
+        oem: '58804-48020',
+        price: 7500,
+        desc: 'Матовая антибликовая текстура, усиленные борта и посадочные направляющие.',
+        photo: null
+      },
+      {
+        id: 4,
+        sku: 'BC-004',
+        title: 'Крючок солнцезащитного козырька',
+        titleHy: 'Արևապաշտպան հովհարի կեռիկ',
+        car: 'VAG / Skoda / Hyundai / Kia',
+        category: 'Салон и клипсы',
+        material: 'Nylon PA12',
+        zone: 'Потолочная консоль',
+        oem: '8U0857562A',
+        price: 2500,
+        desc: 'Упругий нейлон с высокой износостойкостью защёлки, не ломается на морозе.',
+        photo: null
+      },
+      {
+        id: 5,
+        sku: 'BC-005',
+        title: 'Шестерня привода заслонки климат-контроля',
+        titleHy: 'Կլիմատ-կոնտրոլի փականի ատամնանիվ',
+        car: 'Toyota / Lexus',
+        category: 'Механизмы и шестерни',
+        material: 'Nylon PA12',
+        zone: 'Печка / Климат',
+        oem: '87106-35120',
+        price: 4500,
+        desc: 'Усиленный профиль зуба, износостойкий нейлон со 100% заполнением.',
+        photo: null
+      },
+      {
+        id: 6,
+        sku: 'BC-006',
+        title: 'Кронштейн фиксации переднего бампера (лев/прав)',
+        titleHy: 'Առջևի բամպերի ամրակ (ձախ/աջ)',
+        car: 'Hyundai / Kia',
+        category: 'Кузов и заглушки',
+        material: 'ABS-GF',
+        zone: 'Передний бампер',
+        oem: '86513-3X000',
+        price: 6000,
+        desc: 'Стеклонаполненный композит, выдерживает вибрацию и ударные нагрузки.',
+        photo: null
+      },
+      {
+        id: 7,
+        sku: 'BC-007',
+        title: 'Заглушка буксировочной проушины бампера',
+        titleHy: 'Բամպերի քարշակման անցքի փակիչ',
+        car: 'BMW (E90 / F30 / F10)',
+        category: 'Кузов и заглушки',
+        material: 'ASA',
+        zone: 'Передний бампер',
+        oem: '51117293116',
+        price: 4500,
+        desc: 'Плотное защёлкивание без люфта, подходит под грунтовку и окраску.',
+        photo: null
+      },
+      {
+        id: 8,
+        sku: 'BC-008',
+        title: 'Ремкомплект направляющих стеклоподъёмника (2 шт.)',
+        titleHy: 'Ապակու բարձրացնող մեխանիզմի ուղղորդիչներ (2 հատ)',
+        car: 'VAG (Golf / Passat / Octavia)',
+        category: 'Механизмы и шестерни',
+        material: 'Nylon PA12',
+        zone: 'Дверная карта',
+        oem: '1U0837461B',
+        price: 5500,
+        desc: 'Низкий коэффициент трения, усиленная проушина фиксации троса.',
+        photo: null
+      },
+      {
+        id: 9,
+        sku: 'BC-009',
+        title: 'Переходник-адаптер воздуховода печки',
+        titleHy: 'Վառարանի օդատարի անցումային ադապտեր',
+        car: 'Mercedes-Benz / Sprinter / Vito',
+        category: 'Подкапотка и обдув',
+        material: 'ABS-GF',
+        zone: 'Система обдува',
+        oem: 'A9068300354',
+        price: 6500,
+        desc: 'Термостойкость до 115 °C, герметичная посадка под штатный патрубок.',
+        photo: null
+      },
+      {
+        id: 10,
+        sku: 'BC-010',
+        title: 'Фиксатор упора капота (усиленный)',
+        titleHy: 'Կապոտի հենակի ամրակ (ուժեղացված)',
+        car: 'Nissan / Renault / Lada',
+        category: 'Подкапотка и обдув',
+        material: 'ASA',
+        zone: 'Подкапотное пространство',
+        oem: '65722-EB300',
+        price: 2000,
+        desc: 'Не рассыхается от жары двигателя и солнечного ультрафиолета.',
+        photo: null
+      }
+    ];
+
+    const DEFAULT_BRANDS = ['VAG', 'BMW', 'Toyota', 'Hyundai', 'Mercedes', 'Nissan'];
+    const ORDER_STATUSES = ['Новый', 'В печати', 'Готов', 'Выдан'];
+
+    // =========================================================
+    // 2. STATE & STORAGE
+    // =========================================================
+    let currentLang = localStorage.getItem('bellcraft3d_lang') || 'ru';
+    let settings = loadSettings();
+    let categories = loadCategories();
+    let products = loadProducts();
+    let orders = loadOrders();
+    let cart = loadCart();
+
+    let isAdmin = false;
+    let selectedCategory = 'Все детали';
+    let selectedBrand = 'Все авто';
+    let searchQuery = '';
+
+    let activePhotoUploadId = null;
+    let activeEditorProductId = null;
+    let editorTempPhoto = null;
+    let activeLightboxProduct = null;
+    let selectedOrderStatusFilter = 'Все';
+
+    function loadSettings() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('bellcraft3d_settings_v4'));
+        return saved ? { ...DEFAULT_SETTINGS, ...saved } : { ...DEFAULT_SETTINGS };
+      } catch {
+        return { ...DEFAULT_SETTINGS };
+      }
+    }
+
+    function saveSettings() {
+      localStorage.setItem('bellcraft3d_settings_v4', JSON.stringify(settings));
+    }
+
+    function loadCategories() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('bellcraft3d_categories_v1'));
+        if (Array.isArray(saved) && saved.length) return saved;
+      } catch {}
+      return JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+    }
+
+    function saveCategories() {
+      localStorage.setItem('bellcraft3d_categories_v1', JSON.stringify(categories));
+    }
+
+    function loadProducts() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('bellcraft3d_products_v4'));
+        return Array.isArray(saved) && saved.length ? saved : JSON.parse(JSON.stringify(INITIAL_PRODUCTS));
+      } catch {
+        return JSON.parse(JSON.stringify(INITIAL_PRODUCTS));
+      }
+    }
+
+    function saveProducts() {
+      try {
+        localStorage.setItem('bellcraft3d_products_v4', JSON.stringify(products));
+      } catch {
+        showToast('Память браузера заполнена — удалите лишние фото');
+      }
+    }
+
+    function loadOrders() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('bellcraft3d_orders_v4'));
+        return Array.isArray(saved) ? saved : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveOrders() {
+      localStorage.setItem('bellcraft3d_orders_v4', JSON.stringify(orders));
+      updateAdminOrdersBadge();
+    }
+
+    function loadCart() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('bellcraft3d_cart_v1'));
+        return saved && typeof saved === 'object' ? saved : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveCart() {
+      localStorage.setItem('bellcraft3d_cart_v1', JSON.stringify(cart));
+      updateFloatingCartBar();
+    }
+
+    function formatPriceAMD(amount) {
+      return Number(amount || 0).toLocaleString('ru-RU') + ' ֏';
+    }
+
+    function getProductTitle(p) {
+      return (currentLang === 'hy' && p.titleHy) ? p.titleHy : p.title;
+    }
+
+    function getCategoryLabel(catRu) {
+      if (catRu === 'Все детали') return I18N[currentLang].allCategories;
+      const found = categories.find(c => c.ru === catRu);
+      if (found && currentLang === 'hy' && found.hy) return found.hy;
+      return catRu;
+    }
+
+    function getFormattedNow() {
+      const now = new Date();
+      const dd = String(now.getDate()).padStart(2, '0');
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const hh = String(now.getHours()).padStart(2, '0');
+      const min = String(now.getMinutes()).padStart(2, '0');
+      return `${dd}.${mm} ${hh}:${min}`;
+    }
+
+    // =========================================================
+    // 2.5 HORIZONTAL DRAG & EDGE FADE INDICATORS
+    // =========================================================
+    function updateFadeState(strip) {
+      const wrap = strip.closest('.scroll-fade-wrap');
+      if (!wrap) return;
+      const maxScroll = strip.scrollWidth - strip.clientWidth;
+      if (maxScroll <= 2) {
+        wrap.classList.remove('can-scroll-left', 'can-scroll-right');
+        return;
+      }
+      wrap.classList.toggle('can-scroll-left', strip.scrollLeft > 4);
+      wrap.classList.toggle('can-scroll-right', strip.scrollLeft < maxScroll - 4);
+    }
+
+    function refreshAllScrollFades() {
+      document.querySelectorAll('.h-scroll-strip').forEach(updateFadeState);
+    }
+
+    function bindHorizontalDrag(strip) {
+      if (!strip || strip.dataset.dragBound) return;
+      strip.dataset.dragBound = '1';
+
+      let isDown = false;
+      let startX = 0;
+      let scrollLeft = 0;
+      let moved = false;
+
+      strip.addEventListener('scroll', () => updateFadeState(strip), { passive: true });
+
+      strip.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        isDown = true;
+        moved = false;
+        strip.classList.add('is-dragging');
+        startX = e.pageX - strip.offsetLeft;
+        scrollLeft = strip.scrollLeft;
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (!isDown) return;
+        isDown = false;
+        strip.classList.remove('is-dragging');
+      });
+
+      strip.addEventListener('mousemove', (e) => {
+        if (!isDown) return;
+        const x = e.pageX - strip.offsetLeft;
+        const walk = (x - startX) * 1.35;
+        if (Math.abs(walk) > 4) moved = true;
+        strip.scrollLeft = scrollLeft - walk;
+      });
+
+      strip.addEventListener('click', (e) => {
+        if (moved) {
+          e.stopPropagation();
+          e.preventDefault();
+          moved = false;
+        }
+      }, true);
+
+      updateFadeState(strip);
+    }
+
+    function initHorizontalStrips() {
+      document.querySelectorAll('.h-scroll-strip').forEach(bindHorizontalDrag);
+      refreshAllScrollFades();
+    }
+
+    window.addEventListener('resize', refreshAllScrollFades);
+
+    // =========================================================
+    // 2.8 BOT & TELEGRAM WEBAPP INTEGRATION BRIDGE
+    // =========================================================
+    const tgWebApp = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+
+    function initBotBridge() {
+      if (tgWebApp) {
+        try {
+          tgWebApp.ready();
+          tgWebApp.expand();
+        } catch {}
+
+        // Show direct Telegram Bot submit buttons inside Telegram Mini App
+        document.getElementById('sendTgBotDirectBtn').classList.remove('hidden');
+        document.getElementById('sendCustomBotBtn').classList.remove('hidden');
+
+        // Pre-fill language from Telegram user if no explicit choice saved
+        if (!localStorage.getItem('bellcraft3d_lang') && tgWebApp.initDataUnsafe?.user?.language_code === 'hy') {
+          currentLang = 'hy';
+        }
+      }
+
+      // Expose global API so external bot scripts can inject products or read state
+      window.BellCraftBotBridge = {
+        getProducts: () => products,
+        setProducts: (newList) => {
+          if (Array.isArray(newList) && newList.length) {
+            products = newList;
+            saveProducts();
+            renderFilters();
+            renderCatalog();
+          }
+        },
+        getCart: () => getCartItemsArray(),
+        getOrders: () => orders,
+        setLanguage: (lang) => {
+          if (lang === 'hy' || lang === 'ru') {
+            currentLang = lang;
+            localStorage.setItem('bellcraft3d_lang', lang);
+            applyLanguage();
+          }
+        }
+      };
+    }
+
+    function dispatchOrderToBots(payload) {
+      // 1. Send directly to Telegram Bot via WebApp.sendData if opened inside Telegram
+      if (tgWebApp && typeof tgWebApp.sendData === 'function') {
+        try {
+          tgWebApp.sendData(JSON.stringify(payload));
+        } catch {}
+      }
+
+      // 2. Send structured JSON to configured Webhook (Telegram Bot backend / n8n / Make / Apps Script)
+      if (settings.webhookUrl && settings.webhookUrl.trim()) {
+        fetch(settings.webhookUrl.trim(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        }).catch(() => {
+          // Fallback no-cors for Google Apps Script endpoints
+          fetch(settings.webhookUrl.trim(), {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          }).catch(() => {});
+        });
+      }
+    }
+
+    // =========================================================
+    // 3. LANGUAGE & BRANDING
+    // =========================================================
+    function applyLanguage() {
+      const dict = I18N[currentLang];
+      document.documentElement.lang = currentLang;
+
+      document.getElementById('langHyBtn').className = currentLang === 'hy'
+        ? 'px-2 py-1 rounded-md font-bold transition bg-yellow-400 text-black'
+        : 'px-2 py-1 rounded-md font-bold transition text-zinc-400 hover:text-white';
+      document.getElementById('langRuBtn').className = currentLang === 'ru'
+        ? 'px-2 py-1 rounded-md font-bold transition bg-yellow-400 text-black'
+        : 'px-2 py-1 rounded-md font-bold transition text-zinc-400 hover:text-white';
+
+      document.getElementById('searchInput').placeholder = dict.searchPlaceholder;
+      document.getElementById('orderCarModelInput').placeholder = dict.carModelPlaceholder;
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (typeof dict[key] === 'string') {
+          el.textContent = dict[key];
+        }
+      });
+
+      renderFilters();
+      renderCatalog();
+      updateFloatingCartBar();
+      if (!document.getElementById('cartModal').classList.contains('hidden')) {
+        updateCartModalContent();
+      }
+      setTimeout(refreshAllScrollFades, 30);
+    }
+
+    function updateBrandLinks() {
+      const igClean = (settings.instagram || 'bell_craft_3d').replace(/^@/, '').trim();
+      const igUrl = `https://instagram.com/${igClean}`;
+      document.getElementById('headerIgLink').href = igUrl;
+      document.getElementById('headerIgText').textContent = `@${igClean}`;
+      document.getElementById('footerIgLink').href = igUrl;
+      document.getElementById('footerIgLink').textContent = `instagram.com/${igClean}`;
+
+      const phoneClean = (settings.phone || '').trim();
+      const footerPhone = document.getElementById('footerPhoneLink');
+      if (phoneClean) {
+        footerPhone.href = `tel:${phoneClean.replace(/[^+\d]/g, '')}`;
+        footerPhone.textContent = phoneClean;
+        footerPhone.classList.remove('hidden');
+      } else {
+        footerPhone.classList.add('hidden');
+      }
+    }
+
+    function setAdminMode(enabled) {
+      isAdmin = enabled;
+      const adminBar = document.getElementById('adminBar');
+      const mainHeader = document.getElementById('mainHeader');
+      const lockIcon = document.getElementById('ownerLockIcon');
+
+      if (isAdmin) {
+        adminBar.classList.remove('hidden');
+        mainHeader.style.top = adminBar.offsetHeight + 'px';
+        lockIcon.classList.remove('text-yellow-400/60');
+        lockIcon.classList.add('text-yellow-400');
+        setTimeout(refreshAllScrollFades, 30);
+      } else {
+        adminBar.classList.add('hidden');
+        mainHeader.style.top = '0px';
+        lockIcon.classList.add('text-yellow-400/60');
+        lockIcon.classList.remove('text-yellow-400');
+      }
+      renderCatalog();
+    }
+
+    // =========================================================
+    // 4. CATALOG RENDERING & CART CONTROLS
+    // =========================================================
+    function getProductVisualHTML(p) {
+      if (p.photo) {
+        return `<img src="${p.photo}" alt="${getProductTitle(p)}" class="w-full h-full object-cover" />`;
+      }
+      if (CAD_RENDERS[p.id]) {
+        return CAD_RENDERS[p.id];
+      }
+      return `
+        <div class="w-full h-full flex flex-col items-center justify-center bg-zinc-900/65 text-zinc-500 p-3 text-center">
+          <svg class="w-6 h-6 mb-1 text-yellow-400/50" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"/>
+          </svg>
+          <span class="font-mono text-[10px] tracking-wider uppercase text-zinc-400">${p.sku} · 3D CAD</span>
+        </div>
+      `;
+    }
+
+    function getDynamicSubTags() {
+      if (selectedCategory === 'Все детали') {
+        const tagSet = new Set(DEFAULT_BRANDS);
+        products.forEach(p => {
+          if (p.car) {
+            p.car.split(/[\/,]+/).forEach(part => {
+              const clean = part.trim();
+              if (clean && clean.toLowerCase() !== 'универсальное' && clean.length <= 22) {
+                tagSet.add(clean);
+              }
+            });
+          }
+        });
+        return ['Все авто', ...Array.from(tagSet)];
+      } else {
+        const inCat = products.filter(p => p.category === selectedCategory);
+        const tagSet = new Set();
+        inCat.forEach(p => {
+          if (p.car) {
+            p.car.split(/[\/,]+/).forEach(part => {
+              const clean = part.trim();
+              if (clean && clean.toLowerCase() !== 'универсальное' && clean.length <= 24) {
+                tagSet.add(clean);
+              }
+            });
+          }
+        });
+        if (tagSet.size === 0) return [];
+        return ['Все авто', ...Array.from(tagSet)];
+      }
+    }
+
+    function renderFilters() {
+      const catNames = ['Все детали', ...categories.map(c => c.ru)];
+      if (!catNames.includes(selectedCategory)) {
+        selectedCategory = 'Все детали';
+      }
+
+      const catContainer = document.getElementById('categoryChips');
+      catContainer.innerHTML = catNames.map(cat => {
+        const active = cat === selectedCategory;
+        return `<button data-cat="${cat.replace(/"/g, '&quot;')}" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
+          active ? 'bg-yellow-400 text-black shadow-sm shadow-yellow-400/20' : 'bg-zinc-900/85 text-zinc-300 border border-zinc-800 hover:border-yellow-400/40'
+        }">${getCategoryLabel(cat)}</button>`;
+      }).join('');
+
+      catContainer.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedCategory = btn.dataset.cat;
+          selectedBrand = 'Все авто';
+          renderFilters();
+          renderCatalog();
+        });
+      });
+      updateFadeState(catContainer);
+
+      const subTags = getDynamicSubTags();
+      if (!subTags.includes(selectedBrand)) {
+        selectedBrand = 'Все авто';
+      }
+
+      const brandContainer = document.getElementById('brandChips');
+      const brandWrap = brandContainer.closest('.scroll-fade-wrap');
+      if (subTags.length <= 1) {
+        brandContainer.innerHTML = '';
+        if (brandWrap) brandWrap.classList.add('hidden');
+      } else {
+        if (brandWrap) brandWrap.classList.remove('hidden');
+        brandContainer.innerHTML = subTags.map(brand => {
+          const active = brand === selectedBrand;
+          const label = brand === 'Все авто'
+            ? (currentLang === 'hy' ? 'Բոլորը' : 'Все')
+            : brand;
+          return `<button data-brand="${brand.replace(/"/g, '&quot;')}" class="px-2.5 py-1 rounded-lg font-mono text-[11px] whitespace-nowrap transition ${
+            active ? 'bg-yellow-400/20 text-yellow-300 border border-yellow-400/60 font-bold' : 'bg-zinc-900/65 text-zinc-400 border border-zinc-800/80 hover:text-zinc-200'
+          }">${label}</button>`;
+        }).join('');
+
+        brandContainer.querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', () => {
+            selectedBrand = btn.dataset.brand;
+            renderFilters();
+            renderCatalog();
+          });
+        });
+        updateFadeState(brandContainer);
+      }
+    }
+
+    function renderCatalog() {
+      const grid = document.getElementById('catalogGrid');
+      const emptyState = document.getElementById('emptyState');
+      const countEl = document.getElementById('resultsCount');
+      const q = searchQuery.trim().toLowerCase();
+
+      const filtered = products.filter(p => {
+        const matchCat = selectedCategory === 'Все детали' || p.category === selectedCategory;
+        const matchBrand = selectedBrand === 'Все авто' || p.car.toLowerCase().includes(selectedBrand.toLowerCase());
+        const matchSearch = !q ||
+          p.title.toLowerCase().includes(q) ||
+          (p.titleHy && p.titleHy.toLowerCase().includes(q)) ||
+          p.car.toLowerCase().includes(q) ||
+          p.sku.toLowerCase().includes(q) ||
+          p.material.toLowerCase().includes(q) ||
+          (p.oem && p.oem.toLowerCase().includes(q));
+        return matchCat && matchBrand && matchSearch;
+      });
+
+      countEl.textContent = I18N[currentLang].foundCount(filtered.length);
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      grid.innerHTML = filtered.map(p => {
+        const title = getProductTitle(p);
+        const qtyInCart = cart[p.id] || 0;
+        const adminControls = isAdmin ? `
+          <div class="absolute bottom-2 right-2 flex items-center gap-1 z-10">
+            <button data-photo-id="${p.id}" class="px-2 py-1 rounded-md bg-black/85 hover:bg-yellow-400 text-white hover:text-black border border-yellow-400/50 text-[10px] font-mono font-bold transition">
+              📷 Фото
+            </button>
+            <button data-edit-id="${p.id}" class="px-2 py-1 rounded-md bg-yellow-400 hover:bg-yellow-300 text-black text-[10px] font-mono font-bold transition">
+              ✎
+            </button>
+          </div>
+        ` : '';
+
+        const actionControl = qtyInCart > 0 ? `
+          <div class="inline-flex items-center bg-yellow-400 text-black rounded-xl overflow-hidden border border-yellow-300 shadow-md shadow-yellow-400/15 shrink-0">
+            <button data-dec-id="${p.id}" class="px-2.5 py-2 font-mono font-extrabold text-sm hover:bg-yellow-300 active:bg-yellow-500 transition">−</button>
+            <span class="px-2 font-mono text-xs font-extrabold whitespace-nowrap">${I18N[currentLang].inCartPcs(qtyInCart)}</span>
+            <button data-inc-id="${p.id}" class="px-2.5 py-2 font-mono font-extrabold text-sm hover:bg-yellow-300 active:bg-yellow-500 transition">+</button>
+          </div>
+        ` : `
+          <button data-add-id="${p.id}" class="px-3.5 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 active:scale-95 text-black font-bold text-xs transition shrink-0 whitespace-nowrap shadow-md shadow-yellow-400/10">
+            ${I18N[currentLang].addToCart}
+          </button>
+        `;
+
+        return `
+        <article class="glass-card border ${qtyInCart > 0 ? 'border-yellow-400/65' : 'border-zinc-800/80 hover:border-yellow-400/45'} rounded-2xl overflow-hidden flex flex-col justify-between transition">
+          <div>
+            <div class="relative aspect-[16/9] w-full bg-zinc-900/50 border-b border-zinc-800/70 overflow-hidden">
+              <button data-preview-id="${p.id}" class="w-full h-full block text-left focus:outline-none">
+                ${getProductVisualHTML(p)}
+              </button>
+              <span class="absolute top-2.5 left-2.5 pointer-events-none font-mono text-[10px] font-bold tracking-wider uppercase text-black bg-yellow-400 px-2 py-0.5 rounded shadow">
+                ${p.sku}
+              </span>
+              <span class="absolute top-2.5 right-2.5 pointer-events-none font-mono text-[10px] font-medium text-zinc-200 bg-black/75 backdrop-blur-sm border border-white/10 px-2 py-0.5 rounded">
+                ${p.material}
+              </span>
+              ${adminControls}
+            </div>
+
+            <div class="p-4 pb-2.5">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-xs font-semibold text-yellow-400/90 truncate">${p.car}</span>
+                ${p.oem ? `<span class="font-mono text-[10px] text-zinc-400 shrink-0">OEM: ${p.oem}</span>` : ''}
+              </div>
+              <h2 class="text-[15px] font-bold text-white leading-snug mb-1.5 break-words">${title}</h2>
+              <p class="text-xs text-zinc-300/90 leading-relaxed line-clamp-2">${p.desc}</p>
+            </div>
+          </div>
+
+          <div class="px-4 pb-4 pt-2.5 flex items-center justify-between gap-3 border-t border-zinc-800/60 mt-1">
+            <div>
+              <span class="font-mono text-base font-extrabold text-white whitespace-nowrap">${formatPriceAMD(p.price)}</span>
+            </div>
+            ${actionControl}
+          </div>
+        </article>
+      `}).join('');
+
+      grid.querySelectorAll('[data-add-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = Number(btn.dataset.addId);
+          addToCart(id, 1);
+          showToast(I18N[currentLang].toastAdded);
+        });
+      });
+
+      grid.querySelectorAll('[data-inc-id]').forEach(btn => {
+        btn.addEventListener('click', () => addToCart(Number(btn.dataset.incId), 1));
+      });
+
+      grid.querySelectorAll('[data-dec-id]').forEach(btn => {
+        btn.addEventListener('click', () => addToCart(Number(btn.dataset.decId), -1));
+      });
+
+      grid.querySelectorAll('[data-preview-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = products.find(x => x.id === Number(btn.dataset.previewId));
+          if (item) openLightbox(item);
+        });
+      });
+
+      if (isAdmin) {
+        grid.querySelectorAll('[data-photo-id]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            activePhotoUploadId = Number(btn.dataset.photoId);
+            document.getElementById('photoUploadInput').click();
+          });
+        });
+        grid.querySelectorAll('[data-edit-id]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const item = products.find(x => x.id === Number(btn.dataset.editId));
+            if (item) openProductEditor(item);
+          });
+        });
+      }
+    }
+
+    function addToCart(productId, delta) {
+      const next = (cart[productId] || 0) + delta;
+      if (next <= 0) {
+        delete cart[productId];
+      } else {
+        cart[productId] = next;
+      }
+      saveCart();
+      renderCatalog();
+    }
+
+    function getCartItemsArray() {
+      const list = [];
+      Object.keys(cart).forEach(idStr => {
+        const id = Number(idStr);
+        const prod = products.find(p => p.id === id);
+        if (prod && cart[id] > 0) {
+          list.push({ product: prod, qty: cart[id] });
+        }
+      });
+      return list;
+    }
+
+    function updateFloatingCartBar() {
+      const bar = document.getElementById('floatingCartBar');
+      const items = getCartItemsArray();
+      if (items.length === 0) {
+        bar.classList.add('hidden');
+        return;
+      }
+      bar.classList.remove('hidden');
+      const totalQty = items.reduce((s, x) => s + x.qty, 0);
+      const totalSum = items.reduce((s, x) => s + x.product.price * x.qty, 0);
+
+      document.getElementById('cartBarCount').textContent = totalQty;
+      document.getElementById('cartBarTitle').textContent = I18N[currentLang].cartBarTitle;
+      document.getElementById('cartBarSubtitle').textContent = I18N[currentLang].cartBarItems(items.length);
+      document.getElementById('cartBarTotal').textContent = formatPriceAMD(totalSum);
+      setTimeout(refreshAllScrollFades, 20);
+    }
+
+    // =========================================================
+    // 5. LIGHTBOX
+    // =========================================================
+    function openLightbox(product) {
+      activeLightboxProduct = product;
+      document.getElementById('lbSku').textContent = product.sku;
+      document.getElementById('lbMat').textContent = product.material;
+      document.getElementById('lbTitle').textContent = getProductTitle(product);
+      document.getElementById('lbCar').textContent = `${product.car}${product.oem ? ' · OEM: ' + product.oem : ''}`;
+      document.getElementById('lbImageContainer').innerHTML = getProductVisualHTML(product);
+      document.getElementById('lightboxModal').classList.remove('hidden');
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightboxModal').classList.add('hidden');
+      activeLightboxProduct = null;
+    }
+
+    // =========================================================
+    // 6. MULTI-ITEM CART MODAL & DELIVERY CALCULATION
+    // =========================================================
+    function getDeliveryInfo(code) {
+      if (code === 'yerevan') {
+        return {
+          label: currentLang === 'hy' ? 'Առաքում Երևան' : 'Доставка в Ереван',
+          costText: '+2 000 ֏',
+          minCost: 2000,
+          maxCost: 2000
+        };
+      }
+      if (code === 'regions') {
+        return {
+          label: currentLang === 'hy' ? 'Առաքում ՀՀ մարզեր' : 'Доставка по областям РА',
+          costText: '2 000 – 6 000 ֏',
+          minCost: 2000,
+          maxCost: 6000
+        };
+      }
+      return {
+        label: currentLang === 'hy' ? 'Ինքնաբերում (ք. Հրազդան)' : 'Самовывоз (г. Раздан)',
+        costText: '0 ֏',
+        minCost: 0,
+        maxCost: 0
+      };
+    }
+
+    function openCartModal() {
+      const items = getCartItemsArray();
+      if (items.length === 0) return;
+      updateCartModalContent();
+      document.getElementById('cartModal').classList.remove('hidden');
+    }
+
+    function closeCartModal() {
+      document.getElementById('cartModal').classList.add('hidden');
+    }
+
+    function buildCartOrderSummary() {
+      const items = getCartItemsArray();
+      const subtotal = items.reduce((s, x) => s + x.product.price * x.qty, 0);
+      const deliveryCode = document.getElementById('orderDeliverySelect').value;
+      const delivery = getDeliveryInfo(deliveryCode);
+      const carModel = document.getElementById('orderCarModelInput').value.trim();
+      const clientPhone = document.getElementById('clientPhoneInput').value.trim();
+
+      const totalMin = subtotal + delivery.minCost;
+      const totalMax = subtotal + delivery.maxCost;
+      const totalFormatted = totalMin === totalMax
+        ? formatPriceAMD(totalMin)
+        : `${Number(totalMin).toLocaleString('ru-RU')} – ${Number(totalMax).toLocaleString('ru-RU')} ֏`;
+
+      const lines = items.map((x, idx) =>
+        `${idx + 1}. [${x.product.sku}] ${getProductTitle(x.product)} — ${x.qty} шт. (${formatPriceAMD(x.product.price * x.qty)})`
+      );
+
+      let message;
+      if (currentLang === 'hy') {
+        message = `Բարև ձեզ, BellCraft3D! Պատվեր կատալոգից.\n` +
+          lines.join('\n') +
+          `\nԴետալներ՝ ${formatPriceAMD(subtotal)}` +
+          `\nՍտացում՝ ${delivery.label} (${delivery.costText})` +
+          `\nԸնդամենը՝ ${totalFormatted}`;
+        if (carModel) message += `\nՄեքենա՝ ${carModel}`;
+        if (clientPhone) message += `\nՀեռ.՝ ${clientPhone}`;
+      } else {
+        message = `Здравствуйте, BellCraft3D! Заказ из каталога:\n` +
+          lines.join('\n') +
+          `\nДетали: ${formatPriceAMD(subtotal)}` +
+          `\nПолучение: ${delivery.label} (${delivery.costText})` +
+          `\nИтого: ${totalFormatted}`;
+        if (carModel) message += `\nАвто: ${carModel}`;
+        if (clientPhone) message += `\nТелефон: ${clientPhone}`;
+      }
+
+      return { items, subtotal, delivery, deliveryCode, totalFormatted, carModel, clientPhone, message };
+    }
+
+    function updateCartModalContent() {
+      const items = getCartItemsArray();
+      if (items.length === 0) {
+        closeCartModal();
+        return;
+      }
+
+      const listEl = document.getElementById('cartItemsList');
+      listEl.innerHTML = items.map(({ product, qty }) => `
+        <div class="flex items-center justify-between gap-2.5 bg-zinc-900/90 border border-zinc-800 rounded-xl p-2.5">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <span class="font-mono text-[10px] font-bold text-black bg-yellow-400 px-1.5 py-0.2 rounded">${product.sku}</span>
+              <span class="font-mono text-[10px] text-zinc-400">${product.material}</span>
+            </div>
+            <div class="text-xs font-bold text-white leading-snug mt-1">${getProductTitle(product)}</div>
+            <div class="font-mono text-[11px] text-yellow-400 mt-0.5">${formatPriceAMD(product.price * qty)}</div>
+          </div>
+          <div class="flex items-center bg-zinc-950 border border-zinc-700 rounded-lg overflow-hidden shrink-0">
+            <button data-modal-dec="${product.id}" class="w-7 h-7 flex items-center justify-center text-zinc-300 hover:text-yellow-400 font-mono font-bold">−</button>
+            <span class="w-7 text-center font-mono text-xs font-bold text-white">${qty}</span>
+            <button data-modal-inc="${product.id}" class="w-7 h-7 flex items-center justify-center text-zinc-300 hover:text-yellow-400 font-mono font-bold">+</button>
+          </div>
+        </div>
+      `).join('');
+
+      listEl.querySelectorAll('[data-modal-dec]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          addToCart(Number(btn.dataset.modalDec), -1);
+          updateCartModalContent();
+        });
+      });
+
+      listEl.querySelectorAll('[data-modal-inc]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          addToCart(Number(btn.dataset.modalInc), 1);
+          updateCartModalContent();
+        });
+      });
+
+      const summary = buildCartOrderSummary();
+      document.getElementById('orderSubtotalPrice').textContent = formatPriceAMD(summary.subtotal);
+      document.getElementById('orderDeliveryPrice').textContent = summary.delivery.costText;
+      document.getElementById('orderTotalPrice').textContent = summary.totalFormatted;
+      document.getElementById('orderMessagePreview').textContent = summary.message;
+
+      const tgUser = (settings.telegram || '').replace(/^@/, '').trim();
+      const tgBtn = document.getElementById('sendTgBtn');
+      tgBtn.href = tgUser ? `https://t.me/${tgUser}?text=${encodeURIComponent(summary.message)}` : '#';
+
+      const ownerPhone = (settings.phone || '').trim();
+      const callBtn = document.getElementById('callOrderBtn');
+      if (ownerPhone) {
+        callBtn.classList.remove('hidden');
+        callBtn.href = `tel:${ownerPhone.replace(/[^+\d]/g, '')}`;
+        document.getElementById('callOrderBtnText').textContent = `${I18N[currentLang].callBtn} ${ownerPhone}`;
+      } else {
+        callBtn.classList.add('hidden');
+      }
+    }
+
+    function getShortPartName(title) {
+      if (!title) return 'Деталь';
+      return title.replace(/\s*\([^)]*\)/g, '').trim();
+    }
+
+    function resolveOrderItems(order) {
+      if (Array.isArray(order.items) && order.items.length > 0) {
+        return order.items.map(it => {
+          const prod = products.find(p => p.id === it.productId || p.sku === it.sku) || null;
+          return {
+            productId: prod ? prod.id : (it.productId || null),
+            sku: prod ? prod.sku : (it.sku || ''),
+            title: prod ? prod.title : (it.title || 'Деталь'),
+            shortTitle: getShortPartName(prod ? prod.title : (it.title || 'Деталь')),
+            qty: Number(it.qty) || 1,
+            price: prod ? prod.price : (Number(it.price) || 0),
+            material: prod ? prod.material : (it.material || ''),
+            car: prod ? prod.car : (it.car || ''),
+            product: prod
+          };
+        });
+      }
+      const resolved = [];
+      const rawSku = String(order.sku || '');
+      const matches = [...rawSku.matchAll(/(BC-\d+)\s*[×x*]\s*(\d+)/gi)];
+      if (matches.length > 0) {
+        matches.forEach(m => {
+          const code = m[1].toUpperCase();
+          const qty = Number(m[2]) || 1;
+          const prod = products.find(p => p.sku.toUpperCase() === code) || null;
+          resolved.push({
+            productId: prod ? prod.id : null,
+            sku: code,
+            title: prod ? prod.title : code,
+            shortTitle: getShortPartName(prod ? prod.title : code),
+            qty,
+            price: prod ? prod.price : 0,
+            material: prod ? prod.material : '',
+            car: prod ? prod.car : '',
+            product: prod
+          });
+        });
+        return resolved;
+      }
+      return [{
+        productId: null,
+        sku: rawSku || 'ИНД',
+        title: rawSku || order.title || 'Индивидуальный заказ',
+        shortTitle: getShortPartName(rawSku || order.title || 'Индивидуальный заказ'),
+        qty: Number(order.qty) || 1,
+        price: 0,
+        material: '',
+        car: '',
+        product: null
+      }];
+    }
+
+    function getSmallThumbHTML(prod, fallbackLabel = '3D') {
+      if (prod && prod.photo) {
+        return `<img src="${prod.photo}" alt="" class="w-full h-full object-cover" />`;
+      }
+      if (prod && CAD_RENDERS[prod.id]) {
+        return CAD_RENDERS[prod.id];
+      }
+      return `<div class="w-full h-full flex items-center justify-center bg-zinc-900 text-yellow-400/70 font-mono text-[10px] font-bold">${fallbackLabel}</div>`;
+    }
+
+    function recordOrder(channel, customSummary) {
+      const summary = customSummary || buildCartOrderSummary();
+      const structuredItems = Array.isArray(summary.items)
+        ? summary.items.map(x => ({
+            productId: x.product.id,
+            sku: x.product.sku,
+            title: x.product.title,
+            titleHy: x.product.titleHy || '',
+            shortTitle: getShortPartName(x.product.title),
+            qty: x.qty,
+            price: x.product.price,
+            material: x.product.material,
+            car: x.product.car
+          }))
+        : [];
+      const itemsLabel = summary.itemsLabel || structuredItems.map(x => `${x.shortTitle} ×${x.qty}`).join(', ');
+      const noteParts = [];
+      if (summary.carModel) noteParts.push(summary.carModel);
+      if (summary.delivery) noteParts.push(summary.delivery.label);
+
+      const newOrder = {
+        id: 'ORD-' + Date.now(),
+        date: getFormattedNow(),
+        lang: currentLang,
+        sku: itemsLabel,
+        title: noteParts.join(' · ') || 'Заказ из каталога',
+        items: structuredItems,
+        qty: structuredItems.length ? structuredItems.reduce((s, x) => s + x.qty, 0) : 1,
+        subtotal: summary.subtotal || 0,
+        deliveryCode: summary.deliveryCode || 'pickup',
+        amount: summary.totalFormatted || 'По образцу',
+        phone: summary.clientPhone || '—',
+        channel,
+        status: 'Новый',
+        messageText: summary.message || '',
+        telegramUser: tgWebApp?.initDataUnsafe?.user || null
+      };
+      orders.unshift(newOrder);
+      saveOrders();
+
+      dispatchOrderToBots({
+        event: 'bellcraft3d.order.created',
+        order: newOrder
+      });
+
+      return newOrder;
+    }
+
+    // =========================================================
+    // 7. CUSTOM PRINT BY SAMPLE MODAL
+    // =========================================================
+    function openCustomModal() {
+      document.getElementById('customOrderModal').classList.remove('hidden');
+    }
+
+    function closeCustomModal() {
+      document.getElementById('customOrderModal').classList.add('hidden');
+    }
+
+    function buildCustomOrderSummary() {
+      const carModel = document.getElementById('customCarInput').value.trim();
+      const desc = document.getElementById('customDescInput').value.trim();
+      const deliveryCode = document.getElementById('customDeliverySelect').value;
+      const delivery = getDeliveryInfo(deliveryCode);
+      const clientPhone = document.getElementById('customPhoneInput').value.trim();
+
+      let message;
+      if (currentLang === 'hy') {
+        message = `Բարև ձեզ, BellCraft3D! Անհատական 3D տպագրության հարցում (նմուշով/նկարով).\n` +
+          `Մեքենա՝ ${carModel}\n` +
+          `Դետալ՝ ${desc}\n` +
+          `Ստացում՝ ${delivery.label} (${delivery.costText})`;
+        if (clientPhone) message += `\nՀեռ.՝ ${clientPhone}`;
+      } else {
+        message = `Здравствуйте, BellCraft3D! Заявка на 3D-печать по образцу/фото:\n` +
+          `Авто: ${carModel}\n` +
+          `Деталь: ${desc}\n` +
+          `Получение: ${delivery.label} (${delivery.costText})`;
+        if (clientPhone) message += `\nТелефон: ${clientPhone}`;
+      }
+
+      return {
+        itemsLabel: 'ПО ОБРАЗЦУ',
+        carModel: `${carModel} — ${desc}`,
+        delivery,
+        deliveryCode,
+        clientPhone,
+        totalFormatted: `Расчёт + ${delivery.costText}`,
+        message
+      };
+    }
+
+    // =========================================================
+    // 8. OWNER EDITOR, ORDERS TABLE & SETTINGS
+    // =========================================================
+    function openProductEditor(product = null) {
+      activeEditorProductId = product ? product.id : null;
+      editorTempPhoto = product ? product.photo : null;
+
+      document.getElementById('editorModalTitle').textContent = product ? `Редактировать ${product.sku}` : 'Новая деталь в каталог';
+      document.getElementById('editSkuInput').value = product ? product.sku : `BC-${String(products.length + 1).padStart(3, '0')}`;
+      document.getElementById('editPriceInput').value = product ? product.price : '';
+      document.getElementById('editTitleInput').value = product ? product.title : '';
+      document.getElementById('editTitleHyInput').value = product && product.titleHy ? product.titleHy : '';
+      document.getElementById('editCarInput').value = product ? product.car : '';
+      populateCategorySelect(product ? product.category : (selectedCategory !== 'Все детали' ? selectedCategory : (categories[0] ? categories[0].ru : '')));
+      document.getElementById('quickNewCategoryBox').classList.add('hidden');
+      document.getElementById('editMaterialInput').value = product ? product.material : 'ABS-GF';
+      document.getElementById('editOemInput').value = product ? (product.oem || '') : '';
+      document.getElementById('editDescInput').value = product ? product.desc : '';
+
+      const delBtn = document.getElementById('deleteProductBtn');
+      if (product) delBtn.classList.remove('hidden');
+      else delBtn.classList.add('hidden');
+
+      updateEditorPhotoPreview();
+      document.getElementById('productEditorModal').classList.remove('hidden');
+    }
+
+    function populateCategorySelect(selectedValue = '') {
+      const sel = document.getElementById('editCategoryInput');
+      const list = [...categories];
+      if (selectedValue && !list.some(c => c.ru === selectedValue)) {
+        list.push({ ru: selectedValue, hy: '' });
+      }
+      sel.innerHTML = list.map(c =>
+        `<option value="${c.ru.replace(/"/g, '&quot;')}">${c.ru}${c.hy ? ' · ' + c.hy : ''}</option>`
+      ).join('');
+      if (selectedValue) sel.value = selectedValue;
+    }
+
+    function openCategoriesModal() {
+      document.getElementById('newCatRuInput').value = '';
+      document.getElementById('newCatHyInput').value = '';
+      renderCategoriesManageList();
+      document.getElementById('categoriesModal').classList.remove('hidden');
+    }
+
+    function closeCategoriesModal() {
+      document.getElementById('categoriesModal').classList.add('hidden');
+    }
+
+    function createCategoryItem(ruName, hyName = '') {
+      const cleanRu = ruName.trim();
+      const cleanHy = hyName.trim();
+      if (!cleanRu) return null;
+      const existing = categories.find(c => c.ru.toLowerCase() === cleanRu.toLowerCase());
+      if (existing) {
+        if (cleanHy) existing.hy = cleanHy;
+        saveCategories();
+        renderFilters();
+        return existing;
+      }
+      const created = { ru: cleanRu, hy: cleanHy };
+      categories.push(created);
+      saveCategories();
+      renderFilters();
+      return created;
+    }
+
+    function renderCategoriesManageList() {
+      const container = document.getElementById('categoriesManageList');
+      if (!categories.length) {
+        container.innerHTML = '<div class="text-xs text-zinc-500 text-center py-6">Категорий пока нет. Добавьте первую выше.</div>';
+        return;
+      }
+
+      container.innerHTML = categories.map((cat, idx) => {
+        const count = products.filter(p => p.category === cat.ru).length;
+        return `
+          <div class="bg-zinc-900/85 border border-zinc-800 rounded-xl p-3 flex items-center justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-white truncate">${cat.ru}</span>
+                <span class="font-mono text-[10px] px-1.5 py-0.2 rounded bg-zinc-800 text-yellow-400 shrink-0">${count} дет.</span>
+              </div>
+              <div class="text-[11px] text-zinc-400 truncate mt-0.5">${cat.hy ? cat.hy : 'Без армянского перевода'}</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button data-cat-up="${idx}" ${idx === 0 ? 'disabled' : ''} class="p-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-yellow-400 disabled:opacity-30 text-xs font-mono" title="Вверх">↑</button>
+              <button data-cat-down="${idx}" ${idx === categories.length - 1 ? 'disabled' : ''} class="p-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-yellow-400 disabled:opacity-30 text-xs font-mono" title="Вниз">↓</button>
+              <button data-cat-edit="${idx}" class="px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-zinc-300 hover:text-yellow-400 text-[11px] font-mono" title="Переименовать">✎</button>
+              <button data-cat-del="${idx}" class="px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-red-400 text-[11px] font-mono" title="Удалить">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('[data-cat-up]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.catUp);
+          if (i > 0) {
+            [categories[i - 1], categories[i]] = [categories[i], categories[i - 1]];
+            saveCategories();
+            renderFilters();
+            renderCategoriesManageList();
+          }
+        });
+      });
+
+      container.querySelectorAll('[data-cat-down]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.catDown);
+          if (i < categories.length - 1) {
+            [categories[i + 1], categories[i]] = [categories[i], categories[i + 1]];
+            saveCategories();
+            renderFilters();
+            renderCategoriesManageList();
+          }
+        });
+      });
+
+      container.querySelectorAll('[data-cat-edit]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.catEdit);
+          const target = categories[i];
+          if (!target) return;
+          const nextRu = prompt('Новое название категории (Русский):', target.ru);
+          if (nextRu === null) return;
+          const cleanRu = nextRu.trim();
+          if (!cleanRu) return;
+          const nextHy = prompt('Название на армянском (необязательно):', target.hy || '');
+          const oldRu = target.ru;
+          target.ru = cleanRu;
+          if (nextHy !== null) target.hy = nextHy.trim();
+
+          products.forEach(p => {
+            if (p.category === oldRu) p.category = cleanRu;
+          });
+          if (selectedCategory === oldRu) selectedCategory = cleanRu;
+
+          saveCategories();
+          saveProducts();
+          renderFilters();
+          renderCatalog();
+          renderCategoriesManageList();
+          showToast('Категория обновлена');
+        });
+      });
+
+      container.querySelectorAll('[data-cat-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.catDel);
+          const target = categories[i];
+          if (!target) return;
+          if (categories.length <= 1) {
+            showToast('Должна остаться хотя бы одна категория');
+            return;
+          }
+          const fallback = categories.find((_, idx) => idx !== i);
+          products.forEach(p => {
+            if (p.category === target.ru) p.category = fallback.ru;
+          });
+          if (selectedCategory === target.ru) selectedCategory = 'Все детали';
+
+          categories.splice(i, 1);
+          saveCategories();
+          saveProducts();
+          renderFilters();
+          renderCatalog();
+          renderCategoriesManageList();
+          showToast('Категория удалена');
+        });
+      });
+    }
+
+    function closeProductEditor() {
+      document.getElementById('productEditorModal').classList.add('hidden');
+      activeEditorProductId = null;
+      editorTempPhoto = null;
+    }
+
+    function updateEditorPhotoPreview() {
+      const box = document.getElementById('editPhotoPreview');
+      if (editorTempPhoto) {
+        box.innerHTML = `<img src="${editorTempPhoto}" class="w-full h-full object-cover" />`;
+      } else {
+        box.innerHTML = 'НЕТ';
+      }
+    }
+
+    function updateAdminOrdersBadge() {
+      const activeCount = orders.filter(o => o.status !== 'Выдан').length;
+      const badge = document.getElementById('adminOrdersBadge');
+      if (activeCount > 0) {
+        badge.textContent = activeCount;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    let activeOrdersTab = 'list';
+    let ordersSearchQuery = '';
+    let activeOrderDetailsId = null;
+    let manualSelectedItems = [];
+
+    function openOrdersModal() {
+      activeOrdersTab = 'list';
+      ordersSearchQuery = '';
+      const sInput = document.getElementById('ordersSearchInput');
+      if (sInput) sInput.value = '';
+      updateOrdersTabsUI();
+      renderOrderStatusFilters();
+      renderOrdersTable();
+      renderPrintQueue();
+      populateManualProductPicker();
+      document.getElementById('ordersModal').classList.remove('hidden');
+    }
+
+    function closeOrdersModal() {
+      document.getElementById('ordersModal').classList.add('hidden');
+    }
+
+    function updateOrdersTabsUI() {
+      const listBtn = document.getElementById('ordersTabListBtn');
+      const queueBtn = document.getElementById('ordersTabQueueBtn');
+      const toolbar = document.getElementById('ordersListToolbar');
+      const listCont = document.getElementById('ordersListContainer');
+      const queueCont = document.getElementById('printQueueContainer');
+
+      if (activeOrdersTab === 'list') {
+        listBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-yellow-400 text-black transition';
+        queueBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-400 hover:text-white transition flex items-center gap-1.5';
+        toolbar.classList.remove('hidden');
+        listCont.classList.remove('hidden');
+        queueCont.classList.add('hidden');
+      } else {
+        queueBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-yellow-400 text-black transition flex items-center gap-1.5';
+        listBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-400 hover:text-white transition';
+        toolbar.classList.add('hidden');
+        listCont.classList.add('hidden');
+        queueCont.classList.remove('hidden');
+        renderPrintQueue();
+      }
+    }
+
+    function renderOrderStatusFilters() {
+      const container = document.getElementById('orderStatusFilters');
+      const allFilters = ['Все', ...ORDER_STATUSES];
+      container.innerHTML = allFilters.map(st => {
+        const active = st === selectedOrderStatusFilter;
+        const count = st === 'Все' ? orders.length : orders.filter(o => o.status === st).length;
+        return `<button data-ostatus="${st}" class="px-2.5 py-1 rounded-lg font-mono text-[11px] whitespace-nowrap transition ${
+          active ? 'bg-yellow-400 text-black font-bold' : 'bg-zinc-900 text-zinc-400 border border-zinc-800'
+        }">${st} (${count})</button>`;
+      }).join('');
+
+      container.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedOrderStatusFilter = btn.dataset.ostatus;
+          renderOrderStatusFilters();
+          renderOrdersTable();
+        });
+      });
+    }
+
+    function getStatusBadgeClass(status) {
+      if (status === 'Новый') return 'bg-yellow-400 text-black font-bold border-yellow-300';
+      if (status === 'В печати') return 'bg-amber-500/20 text-amber-300 border-amber-500/40';
+      if (status === 'Готов') return 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
+      return 'bg-zinc-800/70 text-zinc-400 border-zinc-700';
+    }
+
+    function updatePrintQueueBadge() {
+      const activeOrders = orders.filter(o => o.status === 'Новый' || o.status === 'В печати');
+      let totalPcs = 0;
+      activeOrders.forEach(o => {
+        resolveOrderItems(o).forEach(it => { totalPcs += it.qty; });
+      });
+      const badge = document.getElementById('printQueueCountBadge');
+      if (badge) badge.textContent = totalPcs;
+    }
+
+    function renderOrdersTable() {
+      const listEl = document.getElementById('ordersCardsList');
+      const emptyEl = document.getElementById('ordersEmptyState');
+      document.getElementById('ordersTotalBadge').textContent = orders.length;
+      updatePrintQueueBadge();
+
+      const q = ordersSearchQuery.trim().toLowerCase();
+      const filtered = orders.filter(o => {
+        const matchStatus = selectedOrderStatusFilter === 'Все' || o.status === selectedOrderStatusFilter;
+        if (!matchStatus) return false;
+        if (!q) return true;
+        const items = resolveOrderItems(o);
+        const itemsText = items.map(i => `${i.title} ${i.shortTitle} ${i.car}`).join(' ').toLowerCase();
+        return (
+          itemsText.includes(q) ||
+          String(o.title || '').toLowerCase().includes(q) ||
+          String(o.phone || '').toLowerCase().includes(q) ||
+          String(o.date || '').toLowerCase().includes(q)
+        );
+      });
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      listEl.innerHTML = filtered.map(o => {
+        const items = resolveOrderItems(o);
+        const totalPcs = items.reduce((s, x) => s + x.qty, 0);
+
+        const itemsPreviewHTML = items.map(it => `
+          <div class="flex items-center gap-2 bg-zinc-950/90 border border-zinc-800/90 rounded-lg p-1.5 pr-2.5 max-w-full">
+            <div class="w-9 h-9 rounded-md overflow-hidden border border-zinc-800 shrink-0 bg-zinc-900">
+              ${getSmallThumbHTML(it.product, '3D')}
+            </div>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-white truncate max-w-[170px] sm:max-w-[230px]">${it.shortTitle}</div>
+              <div class="font-mono text-[10px] text-yellow-400 font-bold">${it.qty} шт.${it.material ? ' · ' + it.material : ''}</div>
+            </div>
+          </div>
+        `).join('');
+
+        return `
+          <div data-open-order="${o.id}" class="cursor-pointer bg-zinc-900/75 hover:bg-zinc-900 border border-zinc-800 hover:border-yellow-400/50 rounded-2xl p-3 transition">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="font-mono text-[11px] text-zinc-400 shrink-0">${o.date}</span>
+                <span class="font-mono text-[10px] px-1.5 py-0.2 rounded bg-zinc-800 text-zinc-300 shrink-0">${o.channel}</span>
+                <span class="font-mono text-[11px] font-bold text-white shrink-0">${o.amount}</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0" data-stop-prop="1">
+                <select data-order-status="${o.id}" class="rounded-lg border px-2 py-1 text-[11px] font-mono outline-none bg-zinc-950 ${getStatusBadgeClass(o.status)}">
+                  ${ORDER_STATUSES.map(st => `<option value="${st}" ${st === o.status ? 'selected' : ''}>${st}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5 mb-2">
+              ${itemsPreviewHTML}
+            </div>
+
+            <div class="flex items-center justify-between gap-2 text-[11px] text-zinc-400 pt-1.5 border-t border-zinc-800/70">
+              <div class="truncate">
+                ${o.phone && o.phone !== '—' ? `<span class="font-mono text-yellow-300/90 mr-2">${o.phone}</span>` : ''}
+                <span>${o.title}</span>
+              </div>
+              <span class="font-mono text-[11px] text-yellow-400 font-bold shrink-0">Открыть (${totalPcs} шт.) →</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('[data-open-order]').forEach(card => {
+        card.addEventListener('click', () => {
+          openOrderDetailsModal(card.dataset.openOrder);
+        });
+      });
+
+      listEl.querySelectorAll('[data-stop-prop]').forEach(el => el.addEventListener('click', e => e.stopPropagation()));
+      listEl.querySelectorAll('[data-order-status]').forEach(sel => {
+        sel.addEventListener('change', () => {
+          const idx = orders.findIndex(x => x.id === sel.dataset.orderStatus);
+          if (idx !== -1) {
+            orders[idx].status = sel.value;
+            saveOrders();
+            renderOrderStatusFilters();
+            renderOrdersTable();
+          }
+        });
+      });
+    }
+
+    function renderPrintQueue() {
+      const queueList = document.getElementById('printQueueList');
+      const queueEmpty = document.getElementById('printQueueEmpty');
+      const activeOrders = orders.filter(o => o.status === 'Новый' || o.status === 'В печати');
+
+      const map = new Map();
+      activeOrders.forEach(o => {
+        resolveOrderItems(o).forEach(it => {
+          const key = it.productId ? `ID_${it.productId}` : `NAME_${it.shortTitle.toLowerCase()}`;
+          if (!map.has(key)) {
+            map.set(key, {
+              ...it,
+              totalQty: 0,
+              orderCount: 0
+            });
+          }
+          const entry = map.get(key);
+          entry.totalQty += it.qty;
+          entry.orderCount += 1;
+        });
+      });
+
+      const aggregated = Array.from(map.values()).sort((a, b) => b.totalQty - a.totalQty);
+      if (aggregated.length === 0) {
+        queueList.innerHTML = '';
+        queueEmpty.classList.remove('hidden');
+        return;
+      }
+
+      queueEmpty.classList.add('hidden');
+      queueList.innerHTML = aggregated.map(item => `
+        <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-3 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-14 h-14 rounded-xl overflow-hidden border border-zinc-700 shrink-0 bg-zinc-950">
+              ${getSmallThumbHTML(item.product, '3D')}
+            </div>
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-white leading-snug">${item.shortTitle}</div>
+              <div class="text-xs text-zinc-400 truncate mt-0.5">${item.car || 'Индивидуальная деталь'}</div>
+              <div class="flex items-center gap-2 mt-1">
+                ${item.material ? `<span class="font-mono text-[10px] px-1.5 py-0.2 rounded bg-zinc-800 text-zinc-300">${item.material}</span>` : ''}
+                <span class="font-mono text-[10px] text-zinc-500">в ${item.orderCount} зак.</span>
+              </div>
+            </div>
+          </div>
+          <div class="px-3 py-2 rounded-xl bg-yellow-400 text-black font-mono font-extrabold text-sm shrink-0">
+            ${item.totalQty} шт.
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openOrderDetailsModal(orderId) {
+      const order = orders.find(o => o.id === orderId);
+      if (!order) return;
+      activeOrderDetailsId = orderId;
+
+      document.getElementById('odDate').textContent = order.date;
+      document.getElementById('odChannel').textContent = order.channel;
+      document.getElementById('odNote').textContent = order.title || '—';
+      document.getElementById('odTotalAmount').textContent = order.amount || '—';
+
+      const phoneClean = order.phone && order.phone !== '—' ? order.phone.replace(/[^+\d]/g, '') : '';
+      document.getElementById('odPhoneBox').innerHTML = phoneClean
+        ? `<a href="tel:${phoneClean}" class="text-yellow-300 underline hover:text-yellow-200">${order.phone}</a>`
+        : '—';
+
+      const statusSel = document.getElementById('odStatusSelect');
+      statusSel.className = `rounded-lg border px-2.5 py-1 text-xs font-mono outline-none bg-zinc-950 ${getStatusBadgeClass(order.status)}`;
+      statusSel.innerHTML = ORDER_STATUSES.map(st => `<option value="${st}" ${st === order.status ? 'selected' : ''}>${st}</option>`).join('');
+
+      const items = resolveOrderItems(order);
+      const partsListEl = document.getElementById('odPartsVisualList');
+      partsListEl.innerHTML = items.map(it => `
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-3 flex items-center gap-3">
+          <div ${it.product ? `data-od-zoom="${it.product.id}"` : ''} class="${it.product ? 'cursor-pointer hover:border-yellow-400' : ''} w-20 h-20 rounded-xl overflow-hidden border border-zinc-700 shrink-0 bg-zinc-950 transition">
+            ${getSmallThumbHTML(it.product, '3D')}
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="text-sm font-bold text-white leading-snug">${it.shortTitle}</div>
+            ${it.title && it.title !== it.shortTitle ? `<div class="text-[11px] text-zinc-400 truncate mt-0.5">${it.title}</div>` : ''}
+            ${it.car ? `<div class="text-[11px] text-yellow-400/90 truncate mt-0.5">${it.car}</div>` : ''}
+            <div class="flex items-center justify-between gap-2 mt-2">
+              <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-zinc-950 border border-zinc-800 text-zinc-300">${it.material || '3D-печать'}</span>
+              <span class="px-2.5 py-0.5 rounded-lg bg-yellow-400 text-black font-mono font-extrabold text-xs">× ${it.qty} шт.</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      partsListEl.querySelectorAll('[data-od-zoom]').forEach(box => {
+        box.addEventListener('click', () => {
+          const prod = products.find(p => p.id === Number(box.dataset.odZoom));
+          if (prod) openLightbox(prod);
+        });
+      });
+
+      document.getElementById('orderDetailsModal').classList.remove('hidden');
+    }
+
+    function closeOrderDetailsModal() {
+      document.getElementById('orderDetailsModal').classList.add('hidden');
+      activeOrderDetailsId = null;
+    }
+
+    function populateManualProductPicker() {
+      const picker = document.getElementById('manualProductPicker');
+      if (!picker) return;
+      picker.innerHTML = products.map(p =>
+        `<option value="${p.id}">${getShortPartName(p.title)} (${p.car}) — ${formatPriceAMD(p.price)}</option>`
+      ).join('');
+      manualSelectedItems = [];
+      renderManualPickedChips();
+    }
+
+    function renderManualPickedChips() {
+      const box = document.getElementById('manualPickedChips');
+      const countEl = document.getElementById('manualPickedCount');
+      const totalPcs = manualSelectedItems.reduce((s, x) => s + x.qty, 0);
+      countEl.textContent = `Выбрано деталей: ${totalPcs} шт.`;
+
+      if (manualSelectedItems.length === 0) {
+        box.innerHTML = '';
+        return;
+      }
+
+      box.innerHTML = manualSelectedItems.map((item, idx) => {
+        const prod = products.find(p => p.id === item.productId);
+        if (!prod) return '';
+        return `
+          <div class="inline-flex items-center gap-1.5 bg-zinc-950 border border-yellow-400/40 rounded-lg px-2 py-1 text-[11px] text-white">
+            <span class="truncate max-w-[160px]">${getShortPartName(prod.title)}</span>
+            <span class="font-mono font-bold text-yellow-400">×${item.qty}</span>
+            <button type="button" data-rm-manual="${idx}" class="text-zinc-400 hover:text-red-400 ml-0.5">✕</button>
+          </div>
+        `;
+      }).join('');
+
+      box.querySelectorAll('[data-rm-manual]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          manualSelectedItems.splice(Number(btn.dataset.rmManual), 1);
+          renderManualPickedChips();
+        });
+      });
+
+      const autoSum = manualSelectedItems.reduce((s, x) => {
+        const prod = products.find(p => p.id === x.productId);
+        return s + (prod ? prod.price * x.qty : 0);
+      }, 0);
+      if (autoSum > 0) {
+        document.getElementById('manualAmountInput').value = formatPriceAMD(autoSum);
+      }
+    }
+
+    function exportOrdersToCSV() {
+      if (!orders.length) {
+        showToast('Нет заказов для экспорта');
+        return;
+      }
+      const headers = ['Дата', 'Состав', 'Детали / Авто', 'Сумма', 'Телефон', 'Канал', 'Статус'];
+      const rows = orders.map(o => [o.date, o.sku, o.title, o.amount, o.phone, o.channel, o.status].map(v => `"${String(v).replace(/"/g, '""')}"`).join(';'));
+      const csvContent = '\uFEFF' + [headers.join(';'), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `BellCraft3D_Orders_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function showToast(text) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = text;
+      toast.classList.remove('opacity-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('opacity-0'), 2400);
+    }
+
+    // =========================================================
+    // 9. EVENT LISTENERS
+    // =========================================================
+    document.getElementById('langHyBtn').addEventListener('click', () => {
+      currentLang = 'hy';
+      localStorage.setItem('bellcraft3d_lang', 'hy');
+      applyLanguage();
+    });
+
+    document.getElementById('langRuBtn').addEventListener('click', () => {
+      currentLang = 'ru';
+      localStorage.setItem('bellcraft3d_lang', 'ru');
+      applyLanguage();
+    });
+
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      clearSearchBtn.classList.toggle('hidden', !searchQuery);
+      renderCatalog();
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+      searchQuery = '';
+      searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      renderCatalog();
+    });
+
+    document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+      selectedCategory = 'Все детали';
+      selectedBrand = 'Все авто';
+      searchQuery = '';
+      searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      renderFilters();
+      renderCatalog();
+    });
+
+    // Cart Bar & Modal
+    document.getElementById('openCartBtn').addEventListener('click', openCartModal);
+    document.getElementById('closeCartModalBtn').addEventListener('click', closeCartModal);
+    document.getElementById('cartModal').addEventListener('click', (e) => {
+      if (e.target.id === 'cartModal') closeCartModal();
+    });
+
+    document.getElementById('clearCartBtn').addEventListener('click', () => {
+      cart = {};
+      saveCart();
+      renderCatalog();
+      closeCartModal();
+    });
+
+    document.getElementById('orderCarModelInput').addEventListener('input', updateCartModalContent);
+    document.getElementById('orderDeliverySelect').addEventListener('change', updateCartModalContent);
+    document.getElementById('clientPhoneInput').addEventListener('input', updateCartModalContent);
+
+    document.getElementById('copyOrderTextBtn').addEventListener('click', async () => {
+      const text = document.getElementById('orderMessagePreview').textContent;
+      try { await navigator.clipboard.writeText(text); } catch {}
+      showToast(I18N[currentLang].toastCopied);
+    });
+
+    document.getElementById('sendTgBotDirectBtn').addEventListener('click', () => {
+      recordOrder('Telegram Bot');
+      showToast(I18N[currentLang].toastBotSent);
+      closeCartModal();
+    });
+
+    document.getElementById('sendIgBtn').addEventListener('click', async () => {
+      const summary = buildCartOrderSummary();
+      recordOrder('Instagram');
+      try { await navigator.clipboard.writeText(summary.message); } catch {}
+      const igUser = (settings.instagram || 'bell_craft_3d').replace(/^@/, '').trim();
+      showToast(I18N[currentLang].toastIgCopied + igUser);
+      setTimeout(() => window.open(`https://instagram.com/${igUser}`, '_blank'), 350);
+    });
+
+    document.getElementById('sendTgBtn').addEventListener('click', (e) => {
+      const tgUser = (settings.telegram || '').replace(/^@/, '').trim();
+      if (!tgUser) {
+        e.preventDefault();
+        showToast('Telegram пока не указан — используйте Instagram Direct');
+        return;
+      }
+      const summary = buildCartOrderSummary();
+      document.getElementById('sendTgBtn').href = `https://t.me/${tgUser}?text=${encodeURIComponent(summary.message)}`;
+      recordOrder('Telegram');
+    });
+
+    document.getElementById('callOrderBtn').addEventListener('click', () => {
+      recordOrder('Звонок');
+    });
+
+    // Custom Order Modal
+    document.getElementById('openCustomModalBtn').addEventListener('click', openCustomModal);
+    document.getElementById('emptyCustomBtn').addEventListener('click', openCustomModal);
+    document.getElementById('closeCustomModalBtn').addEventListener('click', closeCustomModal);
+    document.getElementById('customOrderModal').addEventListener('click', (e) => {
+      if (e.target.id === 'customOrderModal') closeCustomModal();
+    });
+
+    document.getElementById('sendCustomBotBtn').addEventListener('click', () => {
+      const car = document.getElementById('customCarInput').value.trim();
+      const desc = document.getElementById('customDescInput').value.trim();
+      if (!car || !desc) {
+        showToast(I18N[currentLang].toastFillCustom);
+        return;
+      }
+      const summary = buildCustomOrderSummary();
+      recordOrder('Telegram Bot (образец)', summary);
+      showToast(I18N[currentLang].toastBotSent);
+      closeCustomModal();
+    });
+
+    document.getElementById('sendCustomIgBtn').addEventListener('click', async () => {
+      const car = document.getElementById('customCarInput').value.trim();
+      const desc = document.getElementById('customDescInput').value.trim();
+      if (!car || !desc) {
+        showToast(I18N[currentLang].toastFillCustom);
+        return;
+      }
+      const summary = buildCustomOrderSummary();
+      recordOrder('Instagram (образец)', summary);
+      try { await navigator.clipboard.writeText(summary.message); } catch {}
+      const igUser = (settings.instagram || 'bell_craft_3d').replace(/^@/, '').trim();
+      showToast(I18N[currentLang].toastIgCopied + igUser);
+      closeCustomModal();
+      setTimeout(() => window.open(`https://instagram.com/${igUser}`, '_blank'), 350);
+    });
+
+    document.getElementById('sendCustomTgBtn').addEventListener('click', (e) => {
+      const car = document.getElementById('customCarInput').value.trim();
+      const desc = document.getElementById('customDescInput').value.trim();
+      if (!car || !desc) {
+        e.preventDefault();
+        showToast(I18N[currentLang].toastFillCustom);
+        return;
+      }
+      const tgUser = (settings.telegram || '').replace(/^@/, '').trim();
+      if (!tgUser) {
+        e.preventDefault();
+        showToast('Telegram пока не указан — отправьте через Instagram Direct');
+        return;
+      }
+      const summary = buildCustomOrderSummary();
+      recordOrder('Telegram (образец)', summary);
+      document.getElementById('sendCustomTgBtn').href = `https://t.me/${tgUser}?text=${encodeURIComponent(summary.message)}`;
+      closeCustomModal();
+    });
+
+    // Lightbox
+    document.getElementById('closeLightboxBtn').addEventListener('click', closeLightbox);
+    document.getElementById('lightboxModal').addEventListener('click', (e) => {
+      if (e.target.id === 'lightboxModal') closeLightbox();
+    });
+    document.getElementById('lbAddToCartBtn').addEventListener('click', () => {
+      if (activeLightboxProduct) {
+        addToCart(activeLightboxProduct.id, 1);
+        closeLightbox();
+        showToast(I18N[currentLang].toastAdded);
+      }
+    });
+
+    // Owner Login
+    document.getElementById('ownerTriggerBtn').addEventListener('click', () => {
+      if (isAdmin) {
+        openOrdersModal();
+        return;
+      }
+      document.getElementById('ownerPinInput').value = '';
+      document.getElementById('ownerLoginError').classList.add('hidden');
+      document.getElementById('ownerLoginModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('ownerPinInput').focus(), 80);
+    });
+
+    document.getElementById('closeOwnerLoginBtn').addEventListener('click', () => {
+      document.getElementById('ownerLoginModal').classList.add('hidden');
+    });
+
+    function verifyOwnerPin() {
+      const entered = document.getElementById('ownerPinInput').value.trim();
+      const validPin = String(settings.adminPin || '2026');
+      if (entered === validPin) {
+        document.getElementById('ownerLoginModal').classList.add('hidden');
+        setAdminMode(true);
+        showToast('Режим владельца включён');
+      } else {
+        document.getElementById('ownerLoginError').classList.remove('hidden');
+      }
+    }
+
+    document.getElementById('confirmOwnerLoginBtn').addEventListener('click', verifyOwnerPin);
+    document.getElementById('ownerPinInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') verifyOwnerPin();
+    });
+
+    document.getElementById('adminLogoutBtn').addEventListener('click', () => {
+      setAdminMode(false);
+      showToast('Вы вышли из режима владельца');
+    });
+
+    // Owner Toolbar Actions
+    document.getElementById('adminAddProductBtn').addEventListener('click', () => openProductEditor(null));
+    document.getElementById('adminCategoriesBtn').addEventListener('click', openCategoriesModal);
+    document.getElementById('closeCategoriesBtn').addEventListener('click', closeCategoriesModal);
+    document.getElementById('categoriesModal').addEventListener('click', (e) => {
+      if (e.target.id === 'categoriesModal') closeCategoriesModal();
+    });
+
+    document.getElementById('addCategoryBtn').addEventListener('click', () => {
+      const ru = document.getElementById('newCatRuInput').value.trim();
+      const hy = document.getElementById('newCatHyInput').value.trim();
+      if (!ru) {
+        showToast('Введите название категории');
+        return;
+      }
+      createCategoryItem(ru, hy);
+      document.getElementById('newCatRuInput').value = '';
+      document.getElementById('newCatHyInput').value = '';
+      renderCategoriesManageList();
+      showToast(`Категория «${ru}» добавлена`);
+    });
+
+    document.getElementById('quickNewCategoryBtn').addEventListener('click', () => {
+      const box = document.getElementById('quickNewCategoryBox');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        document.getElementById('quickCatRuInput').value = '';
+        document.getElementById('quickCatHyInput').value = '';
+        document.getElementById('quickCatRuInput').focus();
+      }
+    });
+
+    document.getElementById('quickCatCancelBtn').addEventListener('click', () => {
+      document.getElementById('quickNewCategoryBox').classList.add('hidden');
+    });
+
+    document.getElementById('quickCatSaveBtn').addEventListener('click', () => {
+      const ru = document.getElementById('quickCatRuInput').value.trim();
+      const hy = document.getElementById('quickCatHyInput').value.trim();
+      if (!ru) {
+        showToast('Введите название новой категории');
+        return;
+      }
+      const created = createCategoryItem(ru, hy);
+      populateCategorySelect(created.ru);
+      document.getElementById('quickNewCategoryBox').classList.add('hidden');
+      showToast(`Категория «${created.ru}» создана`);
+    });
+
+    document.getElementById('adminOrdersBtn').addEventListener('click', openOrdersModal);
+    document.getElementById('closeOrdersBtn').addEventListener('click', closeOrdersModal);
+    document.getElementById('exportCsvBtn').addEventListener('click', exportOrdersToCSV);
+
+    document.getElementById('ordersTabListBtn').addEventListener('click', () => {
+      activeOrdersTab = 'list';
+      updateOrdersTabsUI();
+    });
+
+    document.getElementById('ordersTabQueueBtn').addEventListener('click', () => {
+      activeOrdersTab = 'queue';
+      updateOrdersTabsUI();
+    });
+
+    document.getElementById('ordersSearchInput').addEventListener('input', (e) => {
+      ordersSearchQuery = e.target.value;
+      renderOrdersTable();
+    });
+
+    document.getElementById('toggleManualOrderBtn').addEventListener('click', () => {
+      const form = document.getElementById('manualOrderForm');
+      form.classList.toggle('hidden');
+      if (!form.classList.contains('hidden')) {
+        populateManualProductPicker();
+      }
+    });
+
+    document.getElementById('manualAddPartBtn').addEventListener('click', () => {
+      const prodId = Number(document.getElementById('manualProductPicker').value);
+      if (!prodId) return;
+      const existing = manualSelectedItems.find(x => x.productId === prodId);
+      if (existing) existing.qty += 1;
+      else manualSelectedItems.push({ productId: prodId, qty: 1 });
+      renderManualPickedChips();
+    });
+
+    document.getElementById('saveManualOrderBtn').addEventListener('click', () => {
+      const customText = document.getElementById('manualSkuSelect').value.trim();
+      const phone = document.getElementById('manualPhoneInput').value.trim() || '—';
+      const amount = document.getElementById('manualAmountInput').value.trim() || '—';
+      const note = document.getElementById('manualNoteInput').value.trim() || 'Прямое обращение';
+
+      const structuredItems = manualSelectedItems.map(x => {
+        const prod = products.find(p => p.id === x.productId);
+        return {
+          productId: prod.id,
+          sku: prod.sku,
+          title: prod.title,
+          shortTitle: getShortPartName(prod.title),
+          qty: x.qty,
+          price: prod.price,
+          material: prod.material,
+          car: prod.car
+        };
+      });
+
+      if (customText) {
+        structuredItems.push({
+          productId: null,
+          sku: 'ИНД',
+          title: customText,
+          shortTitle: getShortPartName(customText),
+          qty: 1,
+          price: 0,
+          material: '',
+          car: ''
+        });
+      }
+
+      const summaryLabel = structuredItems.length
+        ? structuredItems.map(x => `${x.shortTitle} ×${x.qty}`).join(', ')
+        : 'Заказ вручную';
+
+      orders.unshift({
+        id: 'ORD-' + Date.now(),
+        date: getFormattedNow(),
+        sku: summaryLabel,
+        title: note,
+        items: structuredItems,
+        qty: structuredItems.length ? structuredItems.reduce((s, x) => s + x.qty, 0) : 1,
+        amount,
+        phone,
+        channel: 'Вручную',
+        status: 'Новый'
+      });
+      saveOrders();
+      renderOrderStatusFilters();
+      renderOrdersTable();
+      document.getElementById('manualSkuSelect').value = '';
+      document.getElementById('manualPhoneInput').value = '';
+      document.getElementById('manualAmountInput').value = '';
+      document.getElementById('manualNoteInput').value = '';
+      manualSelectedItems = [];
+      document.getElementById('manualOrderForm').classList.add('hidden');
+      showToast('Заказ добавлен');
+    });
+
+    // Dedicated Order Details Window Listeners
+    document.getElementById('closeOrderDetailsBtn').addEventListener('click', closeOrderDetailsModal);
+    document.getElementById('odDoneCloseBtn').addEventListener('click', closeOrderDetailsModal);
+    document.getElementById('orderDetailsModal').addEventListener('click', (e) => {
+      if (e.target.id === 'orderDetailsModal') closeOrderDetailsModal();
+    });
+
+    document.getElementById('odStatusSelect').addEventListener('change', (e) => {
+      if (!activeOrderDetailsId) return;
+      const idx = orders.findIndex(x => x.id === activeOrderDetailsId);
+      if (idx !== -1) {
+        orders[idx].status = e.target.value;
+        e.target.className = `rounded-lg border px-2.5 py-1 text-xs font-mono outline-none bg-zinc-950 ${getStatusBadgeClass(e.target.value)}`;
+        saveOrders();
+        renderOrderStatusFilters();
+        renderOrdersTable();
+        showToast(`Статус: ${e.target.value}`);
+      }
+    });
+
+    document.getElementById('odDeleteOrderBtn').addEventListener('click', () => {
+      if (!activeOrderDetailsId) return;
+      orders = orders.filter(x => x.id !== activeOrderDetailsId);
+      saveOrders();
+      closeOrderDetailsModal();
+      renderOrderStatusFilters();
+      renderOrdersTable();
+      showToast('Заказ удалён');
+    });
+
+    // Owner Product Editor & Photo Upload
+    document.getElementById('closeEditorModalBtn').addEventListener('click', closeProductEditor);
+    document.getElementById('editPickPhotoBtn').addEventListener('click', () => {
+      activePhotoUploadId = 'EDITOR';
+      document.getElementById('photoUploadInput').click();
+    });
+
+    document.getElementById('photoUploadInput').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file || !activePhotoUploadId) return;
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 640;
+          const scale = Math.min(1, maxW / img.width);
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          const compressed = canvas.toDataURL('image/jpeg', 0.8);
+
+          if (activePhotoUploadId === 'EDITOR') {
+            editorTempPhoto = compressed;
+            updateEditorPhotoPreview();
+          } else {
+            const idx = products.findIndex(x => x.id === activePhotoUploadId);
+            if (idx !== -1) {
+              products[idx].photo = compressed;
+              saveProducts();
+              renderCatalog();
+              showToast('Фото детали обновлено');
+            }
+          }
+          activePhotoUploadId = null;
+          e.target.value = '';
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('saveProductBtn').addEventListener('click', () => {
+      const sku = document.getElementById('editSkuInput').value.trim() || 'BC-NEW';
+      const price = Math.max(0, parseInt(document.getElementById('editPriceInput').value, 10) || 0);
+      const title = document.getElementById('editTitleInput').value.trim();
+      const titleHy = document.getElementById('editTitleHyInput').value.trim();
+      const car = document.getElementById('editCarInput').value.trim() || 'Универсальное';
+      const category = document.getElementById('editCategoryInput').value;
+      const material = document.getElementById('editMaterialInput').value.trim() || 'ABS-GF';
+      const oem = document.getElementById('editOemInput').value.trim();
+      const desc = document.getElementById('editDescInput').value.trim() || '3D-печать под заказ на оборудовании BellCraft3D (2–3 дня).';
+
+      if (!title) {
+        showToast('Укажите название детали');
+        return;
+      }
+
+      if (activeEditorProductId) {
+        const idx = products.findIndex(x => x.id === activeEditorProductId);
+        if (idx !== -1) {
+          products[idx] = { ...products[idx], sku, price, title, titleHy, car, category, material, oem, desc, photo: editorTempPhoto };
+        }
+        showToast('Деталь обновлена');
+      } else {
+        products.unshift({
+          id: Date.now(),
+          sku,
+          title,
+          titleHy,
+          car,
+          category,
+          material,
+          zone: category,
+          oem,
+          price,
+          desc,
+          photo: editorTempPhoto
+        });
+        showToast('Деталь добавлена в каталог');
+      }
+
+      saveProducts();
+      renderFilters();
+      renderCatalog();
+      closeProductEditor();
+    });
+
+    document.getElementById('deleteProductBtn').addEventListener('click', () => {
+      if (!activeEditorProductId) return;
+      products = products.filter(x => x.id !== activeEditorProductId);
+      delete cart[activeEditorProductId];
+      saveCart();
+      saveProducts();
+      renderCatalog();
+      closeProductEditor();
+      showToast('Деталь удалена');
+    });
+
+    // Owner Settings Modal
+    document.getElementById('adminSettingsBtn').addEventListener('click', () => {
+      document.getElementById('igInput').value = settings.instagram;
+      document.getElementById('tgInput').value = settings.telegram;
+      document.getElementById('phoneInput').value = settings.phone;
+      document.getElementById('newPinInput').value = settings.adminPin || '2026';
+      document.getElementById('webhookInput').value = settings.webhookUrl || '';
+      document.getElementById('settingsModal').classList.remove('hidden');
+    });
+
+    document.getElementById('closeSettingsBtn').addEventListener('click', () => {
+      document.getElementById('settingsModal').classList.add('hidden');
+    });
+
+    document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+      settings.instagram = document.getElementById('igInput').value.trim().replace(/^@/, '') || 'bell_craft_3d';
+      settings.telegram = document.getElementById('tgInput').value.trim().replace(/^@/, '');
+      settings.phone = document.getElementById('phoneInput').value.trim();
+      settings.adminPin = document.getElementById('newPinInput').value.trim() || '2026';
+      settings.webhookUrl = document.getElementById('webhookInput').value.trim();
+      saveSettings();
+      updateBrandLinks();
+      document.getElementById('settingsModal').classList.add('hidden');
+      showToast('Настройки сохранены');
+    });
+
+    // =========================================================
+    // 10. INTERACTIVE SCROLL-DRIVEN 3D SLICER GEAR ANIMATION
+    // =========================================================
+    (function init3DSlicerBackground() {
+      const canvas = document.getElementById('bg3dCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const hudZ = document.getElementById('hudZ');
+
+      let width = 0, height = 0, dpr = 1;
+      let targetScroll = 0, currentScroll = 0, idleAngle = 0;
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+
+      function updateScrollTarget() {
+        const docHeight = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        targetScroll = Math.min(1, Math.max(0, window.scrollY / docHeight));
+      }
+      window.addEventListener('scroll', updateScrollTarget, { passive: true });
+      updateScrollTarget();
+
+      function buildGearOutline(teeth, rOuter, rRoot, segmentsPerTooth) {
+        const pts = [];
+        const total = teeth * segmentsPerTooth;
+        for (let i = 0; i < total; i++) {
+          const t = i / total;
+          const angle = t * Math.PI * 2;
+          const phase = (t * teeth) % 1;
+          let r = rRoot;
+          if (phase < 0.16) r = rRoot + (rOuter - rRoot) * (phase / 0.16);
+          else if (phase < 0.5) r = rOuter;
+          else if (phase < 0.66) r = rOuter - (rOuter - rRoot) * ((phase - 0.5) / 0.16);
+          pts.push({ x: Math.cos(angle) * r, y: Math.sin(angle) * r });
+        }
+        return pts;
+      }
+
+      const gearOuterPts = buildGearOutline(18, 1.0, 0.83, 6);
+
+      function project3D(x, y, z, rotY, tiltX, scale, cx, cy) {
+        const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+        const x1 = x * cosY - z * sinY;
+        const z1 = x * sinY + z * cosY;
+        const cosX = Math.cos(tiltX), sinX = Math.sin(tiltX);
+        const y2 = y * cosX - z1 * sinX;
+        const z2 = y * sinX + z1 * cosX;
+        const fov = 720;
+        const factor = fov / (fov + z2 * scale * 0.45);
+        return { x: cx + x1 * scale * factor, y: cy + y2 * scale * factor };
+      }
+
+      function render() {
+        currentScroll += (targetScroll - currentScroll) * 0.08;
+        idleAngle += 0.0022;
+
+        ctx.clearRect(0, 0, width, height);
+
+        const cx = width * 0.52;
+        const cy = height * 0.52;
+        const scale = Math.min(width, height) * (width < 640 ? 0.36 : 0.31);
+        const rotY = idleAngle + currentScroll * Math.PI * 2.2;
+        const tiltX = 0.52 + Math.sin(currentScroll * Math.PI) * 0.16;
+
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.08)';
+        ctx.lineWidth = 1;
+        const bedSize = 1.45;
+        const gridSteps = 6;
+        for (let i = -gridSteps; i <= gridSteps; i++) {
+          const u = (i / gridSteps) * bedSize;
+          const pA = project3D(u, 0.42, -bedSize, rotY * 0.25, tiltX, scale, cx, cy);
+          const pB = project3D(u, 0.42, bedSize, rotY * 0.25, tiltX, scale, cx, cy);
+          ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
+
+          const pC = project3D(-bedSize, 0.42, u, rotY * 0.25, tiltX, scale, cx, cy);
+          const pD = project3D(bedSize, 0.42, u, rotY * 0.25, tiltX, scale, cx, cy);
+          ctx.beginPath(); ctx.moveTo(pC.x, pC.y); ctx.lineTo(pD.x, pD.y); ctx.stroke();
+        }
+
+        const totalLayers = 14;
+        const activeLayers = Math.max(3, Math.round(3 + currentScroll * (totalLayers - 3)));
+        const gearHeight = 0.68;
+        const yBottom = 0.40;
+
+        for (let l = 0; l < activeLayers; l++) {
+          const frac = l / (totalLayers - 1);
+          const yLayer = yBottom - frac * gearHeight;
+          const isTopActive = (l === activeLayers - 1);
+
+          ctx.strokeStyle = isTopActive
+            ? 'rgba(250, 204, 21, 0.55)'
+            : `rgba(255, 255, 255, ${0.12 + frac * 0.14})`;
+          ctx.lineWidth = isTopActive ? 1.8 : 1.0;
+
+          ctx.beginPath();
+          for (let i = 0; i < gearOuterPts.length; i++) {
+            const pt = gearOuterPts[i];
+            const proj = project3D(pt.x, yLayer, pt.y, rotY, tiltX, scale, cx, cy);
+            if (i === 0) ctx.moveTo(proj.x, proj.y);
+            else ctx.lineTo(proj.x, proj.y);
+          }
+          ctx.closePath();
+          ctx.stroke();
+
+          if (l === 0 || isTopActive || l % 3 === 0) {
+            ctx.beginPath();
+            for (let b = 0; b <= 32; b++) {
+              const a = (b / 32) * Math.PI * 2;
+              const proj = project3D(Math.cos(a) * 0.36, yLayer, Math.sin(a) * 0.36, rotY, tiltX, scale, cx, cy);
+              if (b === 0) ctx.moveTo(proj.x, proj.y);
+              else ctx.lineTo(proj.x, proj.y);
+            }
+            ctx.stroke();
+          }
+        }
+
+        const activeFrac = (activeLayers - 1) / (totalLayers - 1);
+        const yTop = yBottom - activeFrac * gearHeight;
+        const nozzleAngle = rotY * 2.5;
+        const nozzleProj = project3D(Math.cos(nozzleAngle) * 0.9, yTop, Math.sin(nozzleAngle) * 0.9, rotY, tiltX, scale, cx, cy);
+
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(nozzleProj.x - 14, nozzleProj.y);
+        ctx.lineTo(nozzleProj.x + 14, nozzleProj.y);
+        ctx.moveTo(nozzleProj.x, nozzleProj.y - 14);
+        ctx.lineTo(nozzleProj.x, nozzleProj.y + 14);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.92)';
+        ctx.beginPath();
+        ctx.arc(nozzleProj.x, nozzleProj.y, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (hudZ) {
+          const zMm = (activeFrac * 24.0).toFixed(2);
+          const layerNum = Math.round(activeFrac * 120);
+          hudZ.textContent = `Z: ${zMm} mm  |  LAYER: ${layerNum} / 120`;
+        }
+
+        requestAnimationFrame(render);
+      }
+
+      requestAnimationFrame(render);
+    })();
+
+    // =========================================================
+    // 11. INITIALIZE APP
+    // =========================================================
+    initBotBridge();
+    initHorizontalStrips();
+    updateBrandLinks();
+    updateAdminOrdersBadge();
+    applyLanguage();
+
+    if (new URLSearchParams(window.location.search).get('admin') === '1') {
+      document.getElementById('ownerLoginModal').classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
