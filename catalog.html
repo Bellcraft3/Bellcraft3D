@@ -6,6 +6,7 @@
   <title>BellCraft3D — 3D Printing & Auto Parts | Раздан · Армения</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Armenian:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1212,6 +1213,170 @@
     const ORDER_STATUSES = ['Новый', 'В печати', 'Готов', 'Выдан'];
 
     // =========================================================
+    // 1.5 SUPABASE CLOUD DATABASE SYNC
+    // =========================================================
+    const SUPABASE_URL = 'https://qanzlhsghraxfqgkqgzh.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_Df3I3NLXmKMLIjh4H9fLog__Z2STUpV';
+    const sb = (window.supabase && window.supabase.createClient)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+      : null;
+
+    function productToRow(p) {
+      return {
+        id: Number(p.id),
+        sku: p.sku || '',
+        title: p.title || '',
+        title_hy: p.titleHy || '',
+        car: p.car || '',
+        category: p.category || '',
+        material: p.material || 'ABS-GF',
+        zone: p.zone || '',
+        oem: p.oem || '',
+        price: Number(p.price) || 0,
+        description: p.desc || '',
+        photo: p.photo || null
+      };
+    }
+
+    function rowToProduct(r) {
+      return {
+        id: Number(r.id),
+        sku: r.sku || '',
+        title: r.title || '',
+        titleHy: r.title_hy || '',
+        car: r.car || '',
+        category: r.category || '',
+        material: r.material || 'ABS-GF',
+        zone: r.zone || '',
+        oem: r.oem || '',
+        price: Number(r.price) || 0,
+        desc: r.description || '',
+        photo: r.photo || null
+      };
+    }
+
+    function orderToRow(o) {
+      return {
+        id: String(o.id),
+        date: o.date || '',
+        lang: o.lang || 'ru',
+        sku: o.sku || '',
+        title: o.title || '',
+        items: Array.isArray(o.items) ? o.items : [],
+        qty: Number(o.qty) || 1,
+        subtotal: Number(o.subtotal) || 0,
+        delivery_code: o.deliveryCode || 'pickup',
+        amount: o.amount || '',
+        phone: o.phone || '—',
+        channel: o.channel || '',
+        status: o.status || 'Новый',
+        message_text: o.messageText || '',
+        telegram_user: o.telegramUser || null
+      };
+    }
+
+    function rowToOrder(r) {
+      return {
+        id: String(r.id),
+        date: r.date || '',
+        lang: r.lang || 'ru',
+        sku: r.sku || '',
+        title: r.title || '',
+        items: Array.isArray(r.items) ? r.items : [],
+        qty: Number(r.qty) || 1,
+        subtotal: Number(r.subtotal) || 0,
+        deliveryCode: r.delivery_code || 'pickup',
+        amount: r.amount || '',
+        phone: r.phone || '—',
+        channel: r.channel || '',
+        status: r.status || 'Новый',
+        messageText: r.message_text || '',
+        telegramUser: r.telegram_user || null
+      };
+    }
+
+    async function sbUpsertProduct(p) {
+      if (!sb) return;
+      await sb.from('products').upsert(productToRow(p), { onConflict: 'id' });
+    }
+
+    async function sbDeleteProduct(id) {
+      if (!sb) return;
+      await sb.from('products').delete().eq('id', Number(id));
+    }
+
+    async function sbSyncCategories() {
+      if (!sb) return;
+      await sb.from('categories').delete().neq('id', 0);
+      if (categories.length) {
+        const rows = categories.map((c, idx) => ({ ru: c.ru, hy: c.hy || '', sort_order: idx }));
+        await sb.from('categories').insert(rows);
+      }
+    }
+
+    async function sbInsertOrder(o) {
+      if (!sb) return;
+      await sb.from('orders').upsert(orderToRow(o), { onConflict: 'id' });
+    }
+
+    async function sbUpdateOrderStatus(id, status) {
+      if (!sb) return;
+      await sb.from('orders').update({ status }).eq('id', String(id));
+    }
+
+    async function sbDeleteOrder(id) {
+      if (!sb) return;
+      await sb.from('orders').delete().eq('id', String(id));
+    }
+
+    async function sbFetchOrders() {
+      if (!sb) return;
+      const { data, error } = await sb.from('orders').select('*').order('created_at', { ascending: false });
+      if (!error && Array.isArray(data)) {
+        orders = data.map(rowToOrder);
+        localStorage.setItem('bellcraft3d_orders_v4', JSON.stringify(orders));
+        updateAdminOrdersBadge();
+      }
+    }
+
+    async function syncFromSupabase() {
+      if (!sb) return;
+      try {
+        // 1. Categories
+        const { data: catData, error: catErr } = await sb.from('categories').select('*').order('sort_order', { ascending: true });
+        if (!catErr && Array.isArray(catData)) {
+          if (catData.length === 0) {
+            await sbSyncCategories();
+          } else {
+            categories = catData.map(c => ({ ru: c.ru, hy: c.hy || '' }));
+            localStorage.setItem('bellcraft3d_categories_v1', JSON.stringify(categories));
+          }
+        }
+
+        // 2. Products
+        const { data: prodData, error: prodErr } = await sb.from('products').select('*').order('id', { ascending: true });
+        if (!prodErr && Array.isArray(prodData)) {
+          if (prodData.length === 0) {
+            await sb.from('products').upsert(products.map(productToRow), { onConflict: 'id' });
+          } else {
+            products = prodData.map(rowToProduct);
+            localStorage.setItem('bellcraft3d_products_v4', JSON.stringify(products));
+          }
+        }
+
+        // 3. Orders
+        await sbFetchOrders();
+
+        renderFilters();
+        renderCatalog();
+        updateFloatingCartBar();
+      } catch (err) {
+        console.warn('Supabase sync error:', err);
+      }
+    }
+
+
+    // =========================================================
     // 2. STATE & STORAGE
     // =========================================================
     let currentLang = localStorage.getItem('bellcraft3d_lang') || 'ru';
@@ -1255,6 +1420,7 @@
 
     function saveCategories() {
       localStorage.setItem('bellcraft3d_categories_v1', JSON.stringify(categories));
+      sbSyncCategories();
     }
 
     function loadProducts() {
@@ -1437,6 +1603,8 @@
             currentLang = lang;
             localStorage.setItem('bellcraft3d_lang', lang);
             applyLanguage();
+    syncFromSupabase();
+    setInterval(() => { if (isAdmin) sbFetchOrders(); }, 15000);
           }
         }
       };
@@ -2085,6 +2253,7 @@
       };
       orders.unshift(newOrder);
       saveOrders();
+      sbInsertOrder(newOrder);
 
       dispatchOrderToBots({
         event: 'bellcraft3d.order.created',
@@ -2273,7 +2442,7 @@
           if (nextHy !== null) target.hy = nextHy.trim();
 
           products.forEach(p => {
-            if (p.category === oldRu) p.category = cleanRu;
+            if (p.category === oldRu) { p.category = cleanRu; sbUpsertProduct(p); }
           });
           if (selectedCategory === oldRu) selectedCategory = cleanRu;
 
@@ -2297,7 +2466,7 @@
           }
           const fallback = categories.find((_, idx) => idx !== i);
           products.forEach(p => {
-            if (p.category === target.ru) p.category = fallback.ru;
+            if (p.category === target.ru) { p.category = fallback.ru; sbUpsertProduct(p); }
           });
           if (selectedCategory === target.ru) selectedCategory = 'Все детали';
 
@@ -2343,7 +2512,8 @@
     let activeOrderDetailsId = null;
     let manualSelectedItems = [];
 
-    function openOrdersModal() {
+    async function openOrdersModal() {
+      await sbFetchOrders();
       activeOrdersTab = 'list';
       ordersSearchQuery = '';
       const sInput = document.getElementById('ordersSearchInput');
@@ -2507,6 +2677,7 @@
           if (idx !== -1) {
             orders[idx].status = sel.value;
             saveOrders();
+            sbUpdateOrderStatus(orders[idx].id, sel.value);
             renderOrderStatusFilters();
             renderOrdersTable();
           }
@@ -3018,7 +3189,7 @@
         ? structuredItems.map(x => `${x.shortTitle} ×${x.qty}`).join(', ')
         : 'Заказ вручную';
 
-      orders.unshift({
+      const manualOrder = {
         id: 'ORD-' + Date.now(),
         date: getFormattedNow(),
         sku: summaryLabel,
@@ -3029,8 +3200,10 @@
         phone,
         channel: 'Вручную',
         status: 'Новый'
-      });
+      };
+      orders.unshift(manualOrder);
       saveOrders();
+      sbInsertOrder(manualOrder);
       renderOrderStatusFilters();
       renderOrdersTable();
       document.getElementById('manualSkuSelect').value = '';
@@ -3056,6 +3229,7 @@
         orders[idx].status = e.target.value;
         e.target.className = `rounded-lg border px-2.5 py-1 text-xs font-mono outline-none bg-zinc-950 ${getStatusBadgeClass(e.target.value)}`;
         saveOrders();
+        sbUpdateOrderStatus(orders[idx].id, e.target.value);
         renderOrderStatusFilters();
         renderOrdersTable();
         showToast(`Статус: ${e.target.value}`);
@@ -3064,6 +3238,7 @@
 
     document.getElementById('odDeleteOrderBtn').addEventListener('click', () => {
       if (!activeOrderDetailsId) return;
+      sbDeleteOrder(activeOrderDetailsId);
       orders = orders.filter(x => x.id !== activeOrderDetailsId);
       saveOrders();
       closeOrderDetailsModal();
@@ -3103,6 +3278,7 @@
             if (idx !== -1) {
               products[idx].photo = compressed;
               saveProducts();
+              sbUpsertProduct(products[idx]);
               renderCatalog();
               showToast('Фото детали обновлено');
             }
@@ -3135,10 +3311,11 @@
         const idx = products.findIndex(x => x.id === activeEditorProductId);
         if (idx !== -1) {
           products[idx] = { ...products[idx], sku, price, title, titleHy, car, category, material, oem, desc, photo: editorTempPhoto };
+          sbUpsertProduct(products[idx]);
         }
-        showToast('Деталь обновлена');
+        showToast('Деталь обновлена для всех');
       } else {
-        products.unshift({
+        const newProd = {
           id: Date.now(),
           sku,
           title,
@@ -3151,8 +3328,10 @@
           price,
           desc,
           photo: editorTempPhoto
-        });
-        showToast('Деталь добавлена в каталог');
+        };
+        products.unshift(newProd);
+        sbUpsertProduct(newProd);
+        showToast('Деталь добавлена для всех');
       }
 
       saveProducts();
@@ -3163,6 +3342,7 @@
 
     document.getElementById('deleteProductBtn').addEventListener('click', () => {
       if (!activeEditorProductId) return;
+      sbDeleteProduct(activeEditorProductId);
       products = products.filter(x => x.id !== activeEditorProductId);
       delete cart[activeEditorProductId];
       saveCart();
