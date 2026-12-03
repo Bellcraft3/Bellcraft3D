@@ -8,28 +8,482 @@
 <style>
 :root{--bg-primary:#050505;--bg-card:#121212;--border-subtle:#2a2a2a;--border-accent:#eab308;--accent:#facc15;--accent-glow:rgba(250,204,21,.25);--text-primary:#f5f5f5;--text-secondary:#a1a1aa;--text-muted:#52525b;--font-sans:'Inter','Noto Sans Armenian',sans-serif;--font-mono:'JetBrains Mono',monospace}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}html{scroll-behavior:smooth;background:var(--bg-primary);color:var(--text-primary);font-family:var(--font-sans)}body{background:var(--bg-primary);line-height:1.5;overflow-x:hidden}.container{max-width:600px;margin:auto;position:relative;background:var(--bg-primary);min-height:100vh;box-shadow:0 0 50px #000}
-header{position:sticky;top:0;z-index:50;backdrop-filter:blur(16px);background:rgba(5,5,5,.88);border-bottom:1px solid var(--border-subtle);padding:12px 16px;display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text-primary)}.brand-icon{width:38px;height:38px;border-radius:8px;background:var(--bg-card);border:1px solid var(--border-accent);display:grid;place-items:center;color:var(--accent)}.brand-title{font-weight:900;font-size:.95rem;letter-spacing:.02em;line-height:1.1}.brand-sub{font: .6rem var(--font-mono);color:var(--text-secondary);margin-top:2px}.header-actions{display:flex;align-items:center;gap:8px}.lang-switch{display:inline-flex;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:6px;padding:2px}.lang-btn{background:transparent;border:0;color:var(--text-secondary);font:700 .7rem var(--font-mono);padding:6px 8px;border-radius:4px}.lang-btn.active{background:var(--accent);color:#000}.btn-header-catalog{display:inline-flex;gap:6px;padding:8px 12px;border-radius:6px;background:var(--accent);color:#000;font-weight:800;font-size:.8rem;text-decoration:none}
-.hero{position:relative;padding:40px 20px 20px;overflow:hidden;border-bottom:1px solid var(--border-subtle)}#heroGearCanvas{position:absolute;top:15%;left:50%;transform:translateX(-50%);width:140%;height:400px;pointer-events:none;z-index:0;opacity:.9}.bg-grid{position:absolute;inset:0;background-image:linear-gradient(to right,rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,.03) 1px,transparent 1px);background-size:30px 30px;z-index:0;mask-image:linear-gradient(to bottom,#000 50%,transparent)}.hero-content{position:relative;z-index:2;text-align:center}.hero-pill{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:99px;background:rgba(18,18,18,.7);border:1px solid var(--border-subtle);backdrop-filter:blur(8px);font: .7rem var(--font-mono);color:var(--text-secondary);margin-bottom:24px}.hero-pill-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent)}.hero h1{font-size:2.2rem;font-weight:900;line-height:1.15;letter-spacing:-.03em;margin-bottom:16px}.text-accent{color:var(--accent)}.hero p{font-size:.95rem;color:var(--text-secondary);line-height:1.6;margin-bottom:28px;padding:0 10px}.hero-buttons{display:flex;flex-direction:column;gap:12px;margin-bottom:32px}.btn-primary,.btn-secondary{display:flex;align-items:center;justify-content:center;gap:10px;padding:16px;border-radius:12px;text-decoration:none}.btn-primary{background:var(--accent);color:#000;font-weight:800;font-size:1rem;box-shadow:0 4px 20px rgba(250,204,21,.2)}.btn-secondary{background:rgba(18,18,18,.8);color:var(--text-primary);font-weight:600;font-size:1rem;border:1px solid var(--border-subtle);backdrop-filter:blur(8px)}.hero-stats{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border-subtle);padding-top:20px;margin-top:10px}.stat-item{flex:1;text-align:left}.stat-item:nth-child(2){text-align:center}.stat-item:last-child{text-align:right}.stat-value{font:700 1.2rem var(--font-mono);display:flex;align-items:baseline;gap:2px}.stat-item:nth-child(2) .stat-value{justify-content:center}.stat-item:last-child .stat-value{justify-content:flex-end}.stat-value span{font-size:.75rem;color:var(--accent)}.stat-label{font-size:.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-top:4px}
+header{position:sticky;top:0;z-index:50;backdrop-filter:blur(16px);background:rgba(5,5,5,.88);border-bottom:1px solid var(--border-subtle);padding:12px 16px;display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text-primary)}.brand-icon{width:38px;height:38px;border-radius:8px;background:var(--bg-card);border:1px solid var(--border-accent);display:grid;place-items:center;color:var(--accent)}.brand-title{font-weight:900;font-size:.95rem;letter-spacing:.02em;line-height:1.1}.brand-sub{font:.6rem var(--font-mono);color:var(--text-secondary);margin-top:2px}.header-actions{display:flex;align-items:center;gap:8px}.lang-switch{display:inline-flex;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:6px;padding:2px}.lang-btn{background:transparent;border:0;color:var(--text-secondary);font:700 .7rem var(--font-mono);padding:6px 8px;border-radius:4px;cursor:pointer;transition:background .15s,color .15s}.lang-btn.active{background:var(--accent);color:#000}.btn-header-catalog{display:inline-flex;gap:6px;padding:8px 12px;border-radius:6px;background:var(--accent);color:#000;font-weight:800;font-size:.8rem;text-decoration:none}
+.hero{position:relative;padding:40px 20px 20px;overflow:hidden;border-bottom:1px solid var(--border-subtle)}#heroGearCanvas{position:absolute;top:15%;left:50%;transform:translateX(-50%);width:140%;height:400px;pointer-events:none;z-index:0;opacity:.9}.bg-grid{position:absolute;inset:0;background-image:linear-gradient(to right,rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,.03) 1px,transparent 1px);background-size:30px 30px;z-index:0;mask-image:linear-gradient(to bottom,#000 50%,transparent)}.hero-content{position:relative;z-index:2;text-align:center}.hero-pill{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:99px;background:rgba(18,18,18,.7);border:1px solid var(--border-subtle);backdrop-filter:blur(8px);font:.7rem var(--font-mono);color:var(--text-secondary);margin-bottom:24px}.hero-pill-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent)}.hero h1{font-size:2.2rem;font-weight:900;line-height:1.15;letter-spacing:-.03em;margin-bottom:16px}.text-accent{color:var(--accent)}.hero p{font-size:.95rem;color:var(--text-secondary);line-height:1.6;margin-bottom:28px;padding:0 10px}.hero-buttons{display:flex;flex-direction:column;gap:12px;margin-bottom:32px}.btn-primary,.btn-secondary{display:flex;align-items:center;justify-content:center;gap:10px;padding:16px;border-radius:12px;text-decoration:none}.btn-primary{background:var(--accent);color:#000;font-weight:800;font-size:1rem;box-shadow:0 4px 20px rgba(250,204,21,.2)}.btn-secondary{background:rgba(18,18,18,.8);color:var(--text-primary);font-weight:600;font-size:1rem;border:1px solid var(--border-subtle);backdrop-filter:blur(8px)}.hero-stats{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border-subtle);padding-top:20px;margin-top:10px}.stat-item{flex:1;text-align:left}.stat-item:nth-child(2){text-align:center}.stat-item:last-child{text-align:right}.stat-value{font:700 1.2rem var(--font-mono);display:flex;align-items:baseline;gap:2px}.stat-item:nth-child(2) .stat-value{justify-content:center}.stat-item:last-child .stat-value{justify-content:flex-end}.stat-value span{font-size:.75rem;color:var(--accent)}.stat-label{font-size:.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-top:4px}
 section.content-section{padding:40px 20px;border-bottom:1px solid var(--border-subtle)}.section-kicker{font:.75rem var(--font-mono);color:var(--accent);letter-spacing:.1em;text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:8px}.section-kicker:before{content:'';width:24px;height:1px;background:var(--accent)}.section-title{font-size:1.8rem;font-weight:900;letter-spacing:-.02em;margin-bottom:12px;line-height:1.2}.section-desc{font-size:.9rem;color:var(--text-secondary);margin-bottom:28px}.cards-list{display:flex;flex-direction:column;gap:16px}.card,.step-card,.material-card{background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:16px;padding:24px}.card-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px}.card-icon-box{width:48px;height:48px;border-radius:12px;background:#1a1a1a;border:1px solid var(--border-subtle);display:grid;place-items:center;color:var(--accent);font-size:24px}.card-badge{background:var(--accent);color:#000;font:800 .7rem var(--font-mono);padding:6px 10px;border-radius:6px;letter-spacing:.05em}.card h3{font-size:1.3rem;font-weight:800;margin-bottom:12px;line-height:1.3}.card p,.step-card p,.material-card p{font-size:.88rem;color:var(--text-secondary);line-height:1.6}.card p{margin-bottom:20px}.card-tags{display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid var(--border-subtle);padding-top:16px}.tag{font:.7rem var(--font-mono);color:var(--accent);background:#1a1a1a;border:1px solid #333;padding:6px 10px;border-radius:6px}.workflow-quote{background:var(--bg-card);border-left:3px solid var(--accent);border-radius:8px;padding:20px;font-size:.92rem;line-height:1.7;margin-bottom:24px}.step-card{margin-bottom:16px}.step-card.highlight{border-color:rgba(250,204,21,.4);box-shadow:0 0 20px rgba(250,204,21,.05)}.step-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}.step-num{width:44px;height:44px;border-radius:12px;background:var(--accent);color:#000;font:800 1.1rem var(--font-mono);display:grid;place-items:center;box-shadow:0 0 15px var(--accent-glow)}.step-label{font:.7rem var(--font-mono);color:var(--accent);text-transform:uppercase;letter-spacing:.05em}.step-card h3{font-size:1.15rem;font-weight:800;margin-bottom:12px}.material-card{padding:20px;margin-bottom:12px}.material-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.material-title{font-size:1.1rem;font-weight:800;color:var(--accent)}.material-temp{font:.8rem var(--font-mono);color:var(--text-secondary)}
-.final-cta-wrapper{padding:20px;margin-bottom:40px}.final-cta{background:var(--bg-card);border:1px solid rgba(250,204,21,.4);border-radius:20px;padding:32px 20px;text-align:center;position:relative;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.5),inset 0 0 30px rgba(250,204,21,.05)}.final-cta:before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:.5}.final-pill{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:99px;background:rgba(250,204,21,.1);border:1px solid rgba(250,204,21,.3);color:var(--accent);font:.7rem var(--font-mono);margin-bottom:20px}.final-cta h2{font-size:1.7rem;font-weight:900;margin-bottom:12px;line-height:1.2}.final-cta>p{font-size:.9rem;color:var(--text-secondary);margin-bottom:24px;line-height:1.6}.final-cta .btn-primary{width:100%;margin-bottom:24px}.final-features{display:flex;flex-direction:column;gap:12px;text-align:left;padding-top:20px;border-top:1px solid var(--border-subtle)}.feature-item{display:flex;align-items:center;gap:10px;font-size:.85rem;color:var(--text-secondary)}.feature-item .check{color:var(--accent);font-weight:bold}footer{padding:24px 20px;border-top:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:flex-end;gap:12px}.footer-info{display:flex;flex-direction:column;gap:4px}.footer-brand{font-weight:900;font-size:1rem;letter-spacing:.02em}.footer-brand span{color:var(--accent)}.footer-desc{font-size:.75rem;color:var(--text-muted)}.footer-link{font:.75rem var(--font-mono);color:var(--text-secondary);text-decoration:none;display:flex;align-items:center;gap:4px}.footer-link .arrow{color:var(--accent)}
+.final-cta-wrapper{padding:20px;margin-bottom:40px}.final-cta{background:var(--bg-card);border:1px solid rgba(250,204,21,.4);border-radius:20px;padding:32px 20px;text-align:center;position:relative;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.5),inset 0 0 30px rgba(250,204,21,.05)}.final-cta:before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:.5}.final-pill{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:99px;background:rgba(250,204,21,.1);border:1px solid rgba(250,204,21,.3);color:var(--accent);font:.7rem var(--font-mono);margin-bottom:20px}.final-cta h2{font-size:1.7rem;font-weight:900;margin-bottom:12px;line-height:1.2}.final-cta>p{font-size:.9rem;color:var(--text-secondary);margin-bottom:24px;line-height:1.6}.final-cta .btn-primary{width:100%;margin-bottom:24px}.final-features{display:flex;flex-direction:column;gap:12px;text-align:left;padding-top:20px;border-top:1px solid var(--border-subtle)}.feature-item{display:flex;align-items:center;gap:10px;font-size:.85rem;color:var(--text-secondary)}.feature-item .check{color:var(--accent);font-weight:bold}
+footer{padding:24px 20px;border-top:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:flex-end;gap:12px}.footer-info{display:flex;flex-direction:column;gap:4px}.footer-brand-btn{background:transparent;border:0;color:inherit;text-align:left;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font:inherit}.footer-brand{font-weight:900;font-size:1rem;letter-spacing:.02em}.footer-brand span{color:var(--accent)}.footer-desc{font-size:.75rem;color:var(--text-muted)}.footer-link{font:.75rem var(--font-mono);color:var(--text-secondary);text-decoration:none;display:flex;align-items:center;gap:4px}.footer-link .arrow{color:var(--accent)}
+
+/* Admin Bar & Modals */
+.hidden{display:none!important}
+.admin-bar{position:sticky;top:0;z-index:70;background:var(--accent);color:#000;border-bottom:1px solid #ca8a04;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+.admin-bar-left{display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none}
+.admin-bar-left::-webkit-scrollbar{display:none}
+.admin-dot{width:8px;height:8px;border-radius:50%;background:#000;flex-shrink:0}
+.admin-title{font:700 11px var(--font-mono);text-transform:uppercase;white-space:nowrap}
+.admin-btn{border:0;border-radius:8px;padding:6px 10px;font:700 11px var(--font-sans);cursor:pointer;white-space:nowrap;flex-shrink:0}
+.admin-btn-dark{background:#000;color:var(--accent)}
+.admin-btn-soft{background:rgba(0,0,0,.14);color:#000}
+.admin-edit-mode [data-i18n],.admin-edit-mode [data-i18n-html]{outline:1px dashed rgba(250,204,21,.45);outline-offset:3px;border-radius:4px;cursor:pointer}
+.admin-edit-mode [data-i18n]:hover,.admin-edit-mode [data-i18n-html]:hover{outline-color:var(--accent);background:rgba(250,204,21,.08)}
+
+.modal-backdrop{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.85);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px}
+.modal-card{width:100%;max-width:420px;background:#0b0b0d;border:1px solid rgba(250,204,21,.45);border-radius:18px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.8)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.modal-head h3{font-size:1rem;font-weight:800;color:#fff}
+.modal-close{background:#18181b;border:1px solid #27272a;color:#a1a1aa;border-radius:8px;width:30px;height:30px;cursor:pointer;font-size:16px}
+.modal-label{display:block;font:600 11px var(--font-mono);color:var(--text-secondary);margin-bottom:6px}
+.modal-input,.modal-textarea{width:100%;background:#121215;border:1px solid #27272a;border-radius:10px;padding:10px 12px;color:#fff;font-family:var(--font-sans);font-size:.9rem;outline:none}
+.modal-input:focus,.modal-textarea:focus{border-color:var(--accent)}
+.modal-input-pin{text-align:center;font:700 1.1rem var(--font-mono);letter-spacing:.3em;margin-bottom:10px}
+.modal-textarea{min-height:110px;resize:vertical;line-height:1.5}
+.modal-actions{display:flex;gap:8px;margin-top:14px}
+.modal-btn-primary{flex:1;background:var(--accent);color:#000;border:0;border-radius:10px;padding:11px 14px;font-weight:800;font-size:.88rem;cursor:pointer}
+.modal-btn-secondary{background:#18181b;color:#e4e4e7;border:1px solid #27272a;border-radius:10px;padding:11px 14px;font-weight:600;font-size:.85rem;cursor:pointer}
+.modal-err{color:#f87171;font-size:12px;text-align:center;margin-bottom:8px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:120;background:var(--accent);color:#000;font-weight:800;font-size:12px;padding:10px 16px;border-radius:99px;box-shadow:0 10px 25px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+
 @media(min-width:601px){body{padding:20px 0}.container{border:1px solid #1d1d1d;border-radius:14px;overflow:hidden}}
 </style>
 </head>
-<body><div class="container">
-<header><a href="#" class="brand"><div class="brand-icon">◇</div><div><div class="brand-title">BELLCRAFT3D</div><div class="brand-sub">3D PRINTING STUDIO</div></div></a><div class="header-actions"><div class="lang-switch"><button class="lang-btn">ՀԱՅ</button><button class="lang-btn active">РУС</button></div><a href="#catalog" class="btn-header-catalog">Каталог →</a></div></header>
-<section class="hero"><div class="bg-grid"></div><canvas id="heroGearCanvas"></canvas><div class="hero-content"><div class="hero-pill"><span class="hero-pill-dot"></span>Г. РАЗДАН · АРМЕНИЯ · ИЗГОТОВЛЕНИЕ 2-3 ДНЯ</div><h1>Точное 3D-<br>производство<br><span class="text-accent">автодеталей</span> и<br>кастомных изделий</h1><p>Изготавливаем усиленные шестерни, клипсы салона, элементы автотюнинга, детали по сломанному образцу и коллекционные аксессуары из термостойких инженерных пластиков ABS-GF, Nylon PA12 и ASA.</p><div class="hero-buttons"><a href="#catalog" class="btn-primary">Перейти в каталог →</a><a href="#workflow" class="btn-secondary">Как мы работаем ↓</a></div><div class="hero-stats"><div class="stat-item"><div class="stat-value">0.05 <span>мм</span></div><div class="stat-label">Точность печати</div></div><div class="stat-item"><div class="stat-value">2-3 <span>дня</span></div><div class="stat-label">Срок изготовления</div></div><div class="stat-item"><div class="stat-value">120°<span>C</span></div><div class="stat-label">Термостойкость</div></div></div></div></section>
-<section class="content-section" id="catalog"><div class="section-kicker">01 // НАПРАВЛЕНИЯ СТУДИИ</div><h2 class="section-title">Чем мы занимаемся</h2><p class="section-desc">Сочетаем 3D-моделирование и промышленные полимеры, чтобы возвращать в строй редкие механизмы и воплощать нестандартные проекты.</p><div class="cards-list">
-<div class="card"><div class="card-header"><div class="card-icon-box">⚙</div><div class="card-badge">BC-01 · AUTO OEM+</div></div><h3>Автодетали и ремкомплекты</h3><p>Усиленные шестерни приводов заслонок печки, клипсы салона, кронштейны бамперов, заглушки и втулки, которые не уступают по прочности заводским деталям.</p><div class="card-tags"><span class="tag">Nylon PA12</span><span class="tag">ABS-GF</span><span class="tag">100% Infill</span></div></div>
-<div class="card"><div class="card-header"><div class="card-icon-box">⬡</div><div class="card-badge">BC-02 · REVERSE CAD</div></div><h3>Изготовление по образцу или замерам</h3><p>3D-сканирование и реверс-инжиниринг сломанных деталей любой сложности: снимаем размеры, усиливаем слабые места и печатаем заново с точными посадками.</p><div class="card-tags"><span class="tag">Реверс-инжиниринг</span><span class="tag">Бытовая техника</span><span class="tag">Прототипы</span></div></div>
-<div class="card"><div class="card-header"><div class="card-icon-box">ϟ</div><div class="card-badge">BC-03 · CUSTOM & TUNING</div></div><h3>Кастомные переходники и корпуса</h3><p>Воздуховоды, подиумы под дополнительные приборы и датчики, переходники нестандартных размеров, защитные корпуса для электроники и элементы стайлинга.</p><div class="card-tags"><span class="tag">ASA UV-Resist</span><span class="tag">Carbon-PETG</span><span class="tag">Матовая текстура</span></div></div>
-<div class="card"><div class="card-header"><div class="card-icon-box">✧</div><div class="card-badge">BC-04 · COLLECTIBLES</div></div><h3 class="text-accent">Стилизованные фигурки и аксессуары</h3><p>Детализированные коллекционные фигурки, модели автомобилей, кастомные брелоки с госномером или логотипом, настольные подставки и органайзеры.</p><div class="card-tags"><span class="tag">Высокая детализация</span><span class="tag">Кастомные брелоки</span></div></div></div></section>
-<section class="content-section" id="workflow"><div class="section-kicker">02 // WORKFLOW PIPELINE</div><h2 class="section-title">Как мы работаем</h2><p class="section-desc">Два удобных формата заказа: готовые модели из каталога или индивидуальное производство под вашу задачу.</p><div class="workflow-quote">Главное о нашей работе: у нас уже есть готовые модели в каталоге — вам остаётся только выбрать нужную деталь, оформить заказ и дождаться получения. А если нужной детали у нас ещё нет, мы можем сделать её на заказ — берёмся за задачи практически любой трудности: восстановим по сломанному образцу, смоделируем по размерам или фото и напечатаем в подходящем материале.</div>
-<div class="step-card highlight"><div class="step-header"><div class="step-num">01</div><div class="step-label">ГОТОВЫЕ МОДЕЛИ</div></div><h3>Выбор из готового каталога</h3><p>Выбираете проверенную модель из нашей базы, оформляете заказ в пару кликов и просто ждёте готовую деталь.</p></div><div class="step-card"><div class="step-header"><div class="step-num">02</div><div class="step-label">ЛЮБАЯ СЛОЖНОСТЬ</div></div><h3>Индивидуальный заказ любой сложности</h3><p>Если детали нет в наличии, создаём 3D-модель с нуля по вашему фото, чертежу, замерам или сломанному оригиналу.</p></div><div class="step-card"><div class="step-header"><div class="step-num">03</div><div class="step-label">3D-ПРОИЗВОДСТВО</div></div><h3>Подбор материала и 3D-печать</h3><p>Подбираем инженерный пластик под реальную нагрузку и температуру (Nylon, ABS-GF, PETG, ASA) и запускаем точную печать.</p></div><div class="step-card"><div class="step-header"><div class="step-num">04</div><div class="step-label">КОНТРОЛЬ ПОСАДКИ</div></div><h3>Проверка качества и выдача</h3><p>Контролируем геометрию, посадку и прочность каждой детали перед передачей в Раздане или отправкой по Армении.</p></div></section>
-<section class="content-section"><div class="section-kicker">03 // MATERIAL SPECS</div><h2 class="section-title">Инженерные полимеры под реальные нагрузки</h2><p class="section-desc">Мы не используем хрупкий декоративный PLA для ответственных узлов автомобиля. Каждая деталь печатается материалом, рассчитанным на вибрации, мороз и жару под капотом.</p><div class="material-card"><div class="material-header"><div class="material-title">PA12 / NYLON</div><div class="material-temp">120°C</div></div><p>Идеален для шестерён, втулок и трущихся механизмов. Высокая износостойкость и упругость.</p></div><div class="material-card"><div class="material-header"><div class="material-title">ABS-GF / CARBON</div><div class="material-temp">115°C</div></div><p>Армирован стекловолокном или углеволокном. Максимальная жёсткость для кронштейнов и креплений.</p></div><div class="material-card"><div class="material-header"><div class="material-title">PETG / ASA</div><div class="material-temp text-accent">UV-PRO</div></div><p>Не выгорает на солнце и не боится влаги. Лучший выбор для заглушек бампера и экстерьера.</p></div></section>
-<div class="final-cta-wrapper"><div class="final-cta"><div class="final-pill"><span class="hero-pill-dot"></span>ГОТОВЫЕ МОДЕЛИ И ЗАКАЗ ПО ОБРАЗЦУ</div><h2>Готовы подобрать или заказать деталь?</h2><p>Перейдите на сайт каталога, чтобы посмотреть готовые модели, цены и оформить заказ</p><a href="#catalog" class="btn-primary">Перейти на сайт каталога →</a><div class="final-features"><div class="feature-item"><span class="check">✓</span> Самовывоз в Раздане: бесплатно</div><div class="feature-item"><span class="check">✓</span> Доставка в Ереван: 2 000 ֏</div><div class="feature-item"><span class="check">✓</span> Изготовление: 2-3 дня</div></div></div></div>
-<footer><div class="footer-info"><div class="footer-brand">BELLCRAFT<span>3D</span></div><div class="footer-desc">г. Раздан, Армения · Инженерная 3D-печать</div><a href="https://instagram.com/bell_craft_3d" class="footer-link" style="margin-top:8px">@bell_craft_3d</a></div><a href="#catalog" class="footer-link">Открыть каталог <span class="arrow">→</span></a></footer>
+<body><div class="container" id="appRoot">
+
+<!-- Owner Admin Top Bar -->
+<div id="adminBar" class="admin-bar hidden">
+  <div class="admin-bar-left">
+    <span class="admin-dot"></span>
+    <span class="admin-title">ВЛАДЕЛЕЦ · ПРАВКА ТЕКСТА</span>
+    <button type="button" id="adminExportHtmlBtn" class="admin-btn admin-btn-dark">Скачать HTML</button>
+    <button type="button" id="adminResetTextsBtn" class="admin-btn admin-btn-soft">Сбросить</button>
+  </div>
+  <button type="button" id="adminLogoutBtn" class="admin-btn admin-btn-soft">Выйти</button>
 </div>
+
+<header id="mainHeader"><a href="index.html" class="brand"><div class="brand-icon">◇</div><div><div class="brand-title">BELLCRAFT3D</div><div class="brand-sub" data-i18n="brandSub">3D PRINTING STUDIO</div></div></a><div class="header-actions"><div class="lang-switch"><button type="button" id="langHyBtn" class="lang-btn">ՀԱՅ</button><button type="button" id="langRuBtn" class="lang-btn active">РУС</button></div><a href="catalog.html" class="btn-header-catalog" data-i18n="headerCatalogBtn">Каталог →</a></div></header>
+
+<section class="hero"><div class="bg-grid"></div><canvas id="heroGearCanvas"></canvas><div class="hero-content">
+<div class="hero-pill"><span class="hero-pill-dot"></span><span data-i18n="heroPill">Г. РАЗДАН · АРМЕНИЯ · ИЗГОТОВЛЕНИЕ 2-3 ДНЯ</span></div>
+<h1 data-i18n-html="heroTitle">Точное 3D-<br>производство<br><span class="text-accent">автодеталей</span> и<br>кастомных изделий</h1>
+<p data-i18n="heroDesc">Изготавливаем усиленные шестерни, клипсы салона, элементы автотюнинга, детали по сломанному образцу и коллекционные аксессуары из термостойких инженерных пластиков ABS-GF, Nylon PA12 и ASA.</p>
+<div class="hero-buttons">
+<a href="catalog.html" class="btn-primary" data-i18n="heroPrimaryBtn">Перейти в каталог →</a>
+<a href="#workflow" class="btn-secondary" data-i18n="heroSecondaryBtn">Как мы работаем ↓</a>
+</div>
+<div class="hero-stats">
+<div class="stat-item"><div class="stat-value"><span data-i18n="statVal1" style="color:inherit;font-size:inherit">0.05</span> <span data-i18n="unitMm">мм</span></div><div class="stat-label" data-i18n="statPrecision">Точность печати</div></div>
+<div class="stat-item"><div class="stat-value"><span data-i18n="statVal2" style="color:inherit;font-size:inherit">2-3</span> <span data-i18n="unitDays">дня</span></div><div class="stat-label" data-i18n="statLeadTime">Срок изготовления</div></div>
+<div class="stat-item"><div class="stat-value"><span data-i18n="statVal3" style="color:inherit;font-size:inherit">120°</span><span>C</span></div><div class="stat-label" data-i18n="statHeat">Термостойкость</div></div>
+</div>
+</div></section>
+
+<section class="content-section" id="directions"><div class="section-kicker" data-i18n="sec1Kicker">01 // НАПРАВЛЕНИЯ СТУДИИ</div><h2 class="section-title" data-i18n="sec1Title">Чем мы занимаемся</h2><p class="section-desc" data-i18n="sec1Desc">Сочетаем 3D-моделирование и промышленные полимеры, чтобы возвращать в строй редкие механизмы и воплощать нестандартные проекты.</p><div class="cards-list">
+<div class="card"><div class="card-header"><div class="card-icon-box">⚙</div><div class="card-badge" data-i18n="card1Badge">BC-01 · AUTO OEM+</div></div><h3 data-i18n="card1Title">Автодетали и ремкомплекты</h3><p data-i18n="card1Desc">Усиленные шестерни приводов заслонок печки, клипсы салона, кронштейны бамперов, заглушки и втулки, которые не уступают по прочности заводским деталям.</p><div class="card-tags"><span class="tag" data-i18n="card1Tag1">Nylon PA12</span><span class="tag" data-i18n="card1Tag2">ABS-GF</span><span class="tag" data-i18n="card1Tag3">100% Infill</span></div></div>
+<div class="card"><div class="card-header"><div class="card-icon-box">⬡</div><div class="card-badge" data-i18n="card2Badge">BC-02 · REVERSE CAD</div></div><h3 data-i18n="card2Title">Изготовление по образцу или замерам</h3><p data-i18n="card2Desc">3D-сканирование и реверс-инжиниринг сломанных деталей любой сложности: снимаем размеры, усиливаем слабые места и печатаем заново с точными посадками.</p><div class="card-tags"><span class="tag" data-i18n="tagReverse">Реверс-инжиниринг</span><span class="tag" data-i18n="tagAppliances">Бытовая техника</span><span class="tag" data-i18n="tagPrototypes">Прототипы</span></div></div>
+<div class="card"><div class="card-header"><div class="card-icon-box">ϟ</div><div class="card-badge" data-i18n="card3Badge">BC-03 · CUSTOM &amp; TUNING</div></div><h3 data-i18n="card3Title">Кастомные переходники и корпуса</h3><p data-i18n="card3Desc">Воздуховоды, подиумы под дополнительные приборы и датчики, переходники нестандартных размеров, защитные корпуса для электроники и элементы стайлинга.</p><div class="card-tags"><span class="tag" data-i18n="card3Tag1">ASA UV-Resist</span><span class="tag" data-i18n="card3Tag2">Carbon-PETG</span><span class="tag" data-i18n="tagMatte">Матовая текстура</span></div></div>
+<div class="card"><div class="card-header"><div class="card-icon-box">✧</div><div class="card-badge" data-i18n="card4Badge">BC-04 · COLLECTIBLES</div></div><h3 class="text-accent" data-i18n="card4Title">Стилизованные фигурки и аксессуары</h3><p data-i18n="card4Desc">Детализированные коллекционные фигурки, модели автомобилей, кастомные брелоки с госномером или логотипом, настольные подставки и органайзеры.</p><div class="card-tags"><span class="tag" data-i18n="tagHighDetail">Высокая детализация</span><span class="tag" data-i18n="tagKeychains">Кастомные брелоки</span></div></div></div></section>
+
+<section class="content-section" id="workflow"><div class="section-kicker" data-i18n="sec2Kicker">02 // WORKFLOW PIPELINE</div><h2 class="section-title" data-i18n="sec2Title">Как мы работаем</h2><p class="section-desc" data-i18n="sec2Desc">Два удобных формата заказа: готовые модели из каталога или индивидуальное производство под вашу задачу.</p><div class="workflow-quote" data-i18n="workflowQuote">Главное о нашей работе: у нас уже есть готовые модели в каталоге — вам остаётся только выбрать нужную деталь, оформить заказ и дождаться получения. А если нужной детали у нас ещё нет, мы можем сделать её на заказ — берёмся за задачи практически любой трудности: восстановим по сломанному образцу, смоделируем по размерам или фото и напечатаем в подходящем материале.</div>
+<div class="step-card highlight"><div class="step-header"><div class="step-num">01</div><div class="step-label" data-i18n="step1Label">ГОТОВЫЕ МОДЕЛИ</div></div><h3 data-i18n="step1Title">Выбор из готового каталога</h3><p data-i18n="step1Desc">Выбираете проверенную модель из нашей базы, оформляете заказ в пару кликов и просто ждёте готовую деталь.</p></div>
+<div class="step-card"><div class="step-header"><div class="step-num">02</div><div class="step-label" data-i18n="step2Label">ЛЮБАЯ СЛОЖНОСТЬ</div></div><h3 data-i18n="step2Title">Индивидуальный заказ любой сложности</h3><p data-i18n="step2Desc">Если детали нет в наличии, создаём 3D-модель с нуля по вашему фото, чертежу, замерам или сломанному оригиналу.</p></div>
+<div class="step-card"><div class="step-header"><div class="step-num">03</div><div class="step-label" data-i18n="step3Label">3D-ПРОИЗВОДСТВО</div></div><h3 data-i18n="step3Title">Подбор материала и 3D-печать</h3><p data-i18n="step3Desc">Подбираем инженерный пластик под реальную нагрузку и температуру (Nylon, ABS-GF, PETG, ASA) и запускаем точную печать.</p></div>
+<div class="step-card"><div class="step-header"><div class="step-num">04</div><div class="step-label" data-i18n="step4Label">КОНТРОЛЬ ПОСАДКИ</div></div><h3 data-i18n="step4Title">Проверка качества и выдача</h3><p data-i18n="step4Desc">Контролируем геометрию, посадку и прочность каждой детали перед передачей в Раздане или отправкой по Армении.</p></div></section>
+
+<section class="content-section"><div class="section-kicker" data-i18n="sec3Kicker">03 // MATERIAL SPECS</div><h2 class="section-title" data-i18n="sec3Title">Инженерные полимеры под реальные нагрузки</h2><p class="section-desc" data-i18n="sec3Desc">Мы не используем хрупкий декоративный PLA для ответственных узлов автомобиля. Каждая деталь печатается материалом, рассчитанным на вибрации, мороз и жару под капотом.</p>
+<div class="material-card"><div class="material-header"><div class="material-title" data-i18n="mat1Title">PA12 / NYLON</div><div class="material-temp" data-i18n="mat1Temp">120°C</div></div><p data-i18n="mat1Desc">Идеален для шестерён, втулок и трущихся механизмов. Высокая износостойкость и упругость.</p></div>
+<div class="material-card"><div class="material-header"><div class="material-title" data-i18n="mat2Title">ABS-GF / CARBON</div><div class="material-temp" data-i18n="mat2Temp">115°C</div></div><p data-i18n="mat2Desc">Армирован стекловолокном или углеволокном. Максимальная жёсткость для кронштейнов и креплений.</p></div>
+<div class="material-card"><div class="material-header"><div class="material-title" data-i18n="mat3Title">PETG / ASA</div><div class="material-temp text-accent" data-i18n="mat3Temp">UV-PRO</div></div><p data-i18n="mat3Desc">Не выгорает на солнце и не боится влаги. Лучший выбор для заглушек бампера и экстерьера.</p></div></section>
+
+<div class="final-cta-wrapper"><div class="final-cta"><div class="final-pill"><span class="hero-pill-dot"></span><span data-i18n="finalPill">ГОТОВЫЕ МОДЕЛИ И ЗАКАЗ ПО ОБРАЗЦУ</span></div><h2 data-i18n="finalTitle">Готовы подобрать или заказать деталь?</h2><p data-i18n="finalDesc">Перейдите на сайт каталога, чтобы посмотреть готовые модели, цены и оформить заказ</p><a href="catalog.html" class="btn-primary" data-i18n="finalBtn">Перейти на сайт каталога →</a><div class="final-features"><div class="feature-item"><span class="check">✓</span> <span data-i18n="featPickup">Самовывоз в Раздане: бесплатно</span></div><div class="feature-item"><span class="check">✓</span> <span data-i18n="featDelivery">Доставка в Ереван: 2 000 ֏</span></div><div class="feature-item"><span class="check">✓</span> <span data-i18n="featTime">Изготовление: 2-3 дня</span></div></div></div></div>
+
+<footer><div class="footer-info"><button type="button" id="ownerTriggerBtn" class="footer-brand-btn" title="Вход владельца"><span class="footer-brand">BELLCRAFT<span>3D</span></span><svg id="ownerLockIcon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgba(250,204,21,0.65)" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button><div class="footer-desc" data-i18n="footerDesc">г. Раздан, Армения · Инженерная 3D-печать</div><a href="https://instagram.com/bell_craft_3d" target="_blank" rel="noopener" class="footer-link" style="margin-top:8px">@bell_craft_3d</a></div><a href="catalog.html" class="footer-link"><span data-i18n="footerCatalog">Открыть каталог</span> <span class="arrow">→</span></a></footer>
+</div>
+
+<!-- Owner Login Modal -->
+<div id="ownerLoginModal" class="modal-backdrop hidden">
+  <div class="modal-card" style="max-width:340px">
+    <div class="modal-head">
+      <h3>Вход владельца</h3>
+      <button type="button" id="closeOwnerLoginBtn" class="modal-close">×</button>
+    </div>
+    <p style="font-size:12px;color:#a1a1aa;margin-bottom:12px">Введите PIN-код (как в каталоге, по умолчанию 2026) для редактирования текстов обложки.</p>
+    <input id="ownerPinInput" type="password" inputmode="numeric" maxlength="12" placeholder="PIN-код" class="modal-input modal-input-pin" />
+    <div id="ownerLoginError" class="modal-err hidden">Неверный PIN-код</div>
+    <button type="button" id="confirmOwnerLoginBtn" class="modal-btn-primary" style="width:100%">Войти</button>
+  </div>
+</div>
+
+<!-- Text Editor Modal -->
+<div id="textEditModal" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="textEditModalTitle">Редактировать текст</h3>
+      <button type="button" id="closeTextEditBtn" class="modal-close">×</button>
+    </div>
+    <label class="modal-label" id="textEditLangLabel">Язык: РУС</label>
+    <textarea id="textEditArea" class="modal-textarea"></textarea>
+    <div class="modal-actions">
+      <button type="button" id="resetSingleTextBtn" class="modal-btn-secondary">Сбросить</button>
+      <button type="button" id="saveSingleTextBtn" class="modal-btn-primary">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script id="i18nDataScript">
+const DEFAULT_I18N = {
+  ru: {
+    pageTitle: 'BellCraft3D — Главная обложка',
+    brandSub: '3D PRINTING STUDIO',
+    headerCatalogBtn: 'Каталог →',
+    heroPill: 'Г. РАЗДАН · АРМЕНИЯ · ИЗГОТОВЛЕНИЕ 2-3 ДНЯ',
+    heroTitle: 'Точное 3D-<br>производство<br><span class="text-accent">автодеталей</span> и<br>кастомных изделий',
+    heroDesc: 'Изготавливаем усиленные шестерни, клипсы салона, элементы автотюнинга, детали по сломанному образцу и коллекционные аксессуары из термостойких инженерных пластиков ABS-GF, Nylon PA12 и ASA.',
+    heroPrimaryBtn: 'Перейти в каталог →',
+    heroSecondaryBtn: 'Как мы работаем ↓',
+    statVal1: '0.05',
+    unitMm: 'мм',
+    statPrecision: 'Точность печати',
+    statVal2: '2-3',
+    unitDays: 'дня',
+    statLeadTime: 'Срок изготовления',
+    statVal3: '120°',
+    statHeat: 'Термостойкость',
+    sec1Kicker: '01 // НАПРАВЛЕНИЯ СТУДИИ',
+    sec1Title: 'Чем мы занимаемся',
+    sec1Desc: 'Сочетаем 3D-моделирование и промышленные полимеры, чтобы возвращать в строй редкие механизмы и воплощать нестандартные проекты.',
+    card1Badge: 'BC-01 · AUTO OEM+',
+    card1Title: 'Автодетали и ремкомплекты',
+    card1Desc: 'Усиленные шестерни приводов заслонок печки, клипсы салона, кронштейны бамперов, заглушки и втулки, которые не уступают по прочности заводским деталям.',
+    card1Tag1: 'Nylon PA12',
+    card1Tag2: 'ABS-GF',
+    card1Tag3: '100% Infill',
+    card2Badge: 'BC-02 · REVERSE CAD',
+    card2Title: 'Изготовление по образцу или замерам',
+    card2Desc: '3D-сканирование и реверс-инжиниринг сломанных деталей любой сложности: снимаем размеры, усиливаем слабые места и печатаем заново с точными посадками.',
+    tagReverse: 'Реверс-инжиниринг',
+    tagAppliances: 'Бытовая техника',
+    tagPrototypes: 'Прототипы',
+    card3Badge: 'BC-03 · CUSTOM & TUNING',
+    card3Title: 'Кастомные переходники и корпуса',
+    card3Desc: 'Воздуховоды, подиумы под дополнительные приборы и датчики, переходники нестандартных размеров, защитные корпуса для электроники и элементы стайлинга.',
+    card3Tag1: 'ASA UV-Resist',
+    card3Tag2: 'Carbon-PETG',
+    tagMatte: 'Матовая текстура',
+    card4Badge: 'BC-04 · COLLECTIBLES',
+    card4Title: 'Стилизованные фигурки и аксессуары',
+    card4Desc: 'Детализированные коллекционные фигурки, модели автомобилей, кастомные брелоки с госномером или логотипом, настольные подставки и органайзеры.',
+    tagHighDetail: 'Высокая детализация',
+    tagKeychains: 'Кастомные брелоки',
+    sec2Kicker: '02 // WORKFLOW PIPELINE',
+    sec2Title: 'Как мы работаем',
+    sec2Desc: 'Два удобных формата заказа: готовые модели из каталога или индивидуальное производство под вашу задачу.',
+    workflowQuote: 'Главное о нашей работе: у нас уже есть готовые модели в каталоге — вам остаётся только выбрать нужную деталь, оформить заказ и дождаться получения. А если нужной детали у нас ещё нет, мы можем сделать её на заказ — берёмся за задачи практически любой трудности: восстановим по сломанному образцу, смоделируем по размерам или фото и напечатаем в подходящем материале.',
+    step1Label: 'ГОТОВЫЕ МОДЕЛИ',
+    step1Title: 'Выбор из готового каталога',
+    step1Desc: 'Выбираете проверенную модель из нашей базы, оформляете заказ в пару кликов и просто ждёте готовую деталь.',
+    step2Label: 'ЛЮБАЯ СЛОЖНОСТЬ',
+    step2Title: 'Индивидуальный заказ любой сложности',
+    step2Desc: 'Если детали нет в наличии, создаём 3D-модель с нуля по вашему фото, чертежу, замерам или сломанному оригиналу.',
+    step3Label: '3D-ПРОИЗВОДСТВО',
+    step3Title: 'Подбор материала и 3D-печать',
+    step3Desc: 'Подбираем инженерный пластик под реальную нагрузку и температуру (Nylon, ABS-GF, PETG, ASA) и запускаем точную печать.',
+    step4Label: 'КОНТРОЛЬ ПОСАДКИ',
+    step4Title: 'Проверка качества и выдача',
+    step4Desc: 'Контролируем геометрию, посадку и прочность каждой детали перед передачей в Раздане или отправкой по Армении.',
+    sec3Kicker: '03 // MATERIAL SPECS',
+    sec3Title: 'Инженерные полимеры под реальные нагрузки',
+    sec3Desc: 'Мы не используем хрупкий декоративный PLA для ответственных узлов автомобиля. Каждая деталь печатается материалом, рассчитанным на вибрации, мороз и жару под капотом.',
+    mat1Title: 'PA12 / NYLON',
+    mat1Temp: '120°C',
+    mat1Desc: 'Идеален для шестерён, втулок и трущихся механизмов. Высокая износостойкость и упругость.',
+    mat2Title: 'ABS-GF / CARBON',
+    mat2Temp: '115°C',
+    mat2Desc: 'Армирован стекловолокном или углеволокном. Максимальная жёсткость для кронштейнов и креплений.',
+    mat3Title: 'PETG / ASA',
+    mat3Temp: 'UV-PRO',
+    mat3Desc: 'Не выгорает на солнце и не боится влаги. Лучший выбор для заглушек бампера и экстерьера.',
+    finalPill: 'ГОТОВЫЕ МОДЕЛИ И ЗАКАЗ ПО ОБРАЗЦУ',
+    finalTitle: 'Готовы подобрать или заказать деталь?',
+    finalDesc: 'Перейдите на сайт каталога, чтобы посмотреть готовые модели, цены и оформить заказ',
+    finalBtn: 'Перейти на сайт каталога →',
+    featPickup: 'Самовывоз в Раздане: бесплатно',
+    featDelivery: 'Доставка в Ереван: 2 000 ֏',
+    featTime: 'Изготовление: 2-3 дня',
+    footerDesc: 'г. Раздан, Армения · Инженерная 3D-печать',
+    footerCatalog: 'Открыть каталог'
+  },
+  hy: {
+    pageTitle: 'BellCraft3D — Գլխավոր էջ',
+    brandSub: '3D PRINTING STUDIO',
+    headerCatalogBtn: 'Կատալոգ →',
+    heroPill: 'Ք. ՀՐԱԶԴԱՆ · ՀԱՅԱՍՏԱՆ · ՊԱՏՐԱՍՏՈՒՄ 2-3 ՕՐ',
+    heroTitle: 'Ճշգրիտ 3D<br>արտադրություն՝<br><span class="text-accent">ավտոդետալներ</span> և<br>անհատական իրեր',
+    heroDesc: 'Պատրաստում ենք ուժեղացված ատամնանիվներ, սրահի կլիպսներ, ավտոթյունինգի դետալներ, կոտրված նմուշով դետալներ և կոլեկցիոն աքսեսուարներ ջերմակայուն ABS-GF, Nylon PA12 և ASA պլաստիկներից։',
+    heroPrimaryBtn: 'Անցնել կատալոգ →',
+    heroSecondaryBtn: 'Ինչպես ենք աշխատում ↓',
+    statVal1: '0.05',
+    unitMm: 'մմ',
+    statPrecision: 'Տպագրության ճշգրտություն',
+    statVal2: '2-3',
+    unitDays: 'օր',
+    statLeadTime: 'Պատրաստման ժամկետ',
+    statVal3: '120°',
+    statHeat: 'Ջերմակայունություն',
+    sec1Kicker: '01 // ՍՏՈՒԴԻԱՅԻ ՈՒՂՂՈՒԹՅՈՒՆՆԵՐԸ',
+    sec1Title: 'Ինչով ենք զբաղվում',
+    sec1Desc: 'Համադրում ենք 3D մոդելավորումը և արդյունաբերական պոլիմերները՝ հազվագյուտ մեխանիզմները վերականգնելու և ոչ ստանդարտ նախագծեր իրականացնելու համար։',
+    card1Badge: 'BC-01 · AUTO OEM+',
+    card1Title: 'Ավտոդետալներ և վերանորոգման կոմպլեկտներ',
+    card1Desc: 'Վառարանի փականների ուժեղացված ատամնանիվներ, սրահի կլիպսներ, բամպերների ամրակներ, փակիչներ և թևքեր, որոնք ամրությամբ չեն զիջում գործարանային դետալներին։',
+    card1Tag1: 'Nylon PA12',
+    card1Tag2: 'ABS-GF',
+    card1Tag3: '100% Infill',
+    card2Badge: 'BC-02 · REVERSE CAD',
+    card2Title: 'Պատրաստում նմուշով կամ չափագրմամբ',
+    card2Desc: 'Ցանկացած բարդության կոտրված դետալների 3D սկանավորում և ռևերս-ինժեներինգ՝ վերցնում ենք չափերը, ուժեղացնում թույլ տեղերը և տպում ճշգրիտ նստեցմամբ։',
+    tagReverse: 'Ռևերս-ինժեներինգ',
+    tagAppliances: 'Կենցաղային տեխնիկա',
+    tagPrototypes: 'Պրոտոտիպեր',
+    card3Badge: 'BC-03 · CUSTOM & TUNING',
+    card3Title: 'Անհատական ադապտերներ և կորպուսներ',
+    card3Desc: 'Օդատարներ, լրացուցիչ սարքերի և տվիչների պոդիումներ, ոչ ստանդարտ ադապտերներ, էլեկտրոնիկայի պաշտպանիչ կորպուսներ և թյունինգի դետալներ։',
+    card3Tag1: 'ASA UV-Resist',
+    card3Tag2: 'Carbon-PETG',
+    tagMatte: 'Անփայլ տեքստուրա',
+    card4Badge: 'BC-04 · COLLECTIBLES',
+    card4Title: 'Ոճավորված արձանիկներ և աքսեսուարներ',
+    card4Desc: 'Մանրակրկիտ կոլեկցիոն արձանիկներ, մեքենաների մոդելներ, պետհամարանիշով կամ լոգոյով անհատական բրելոկներ, սեղանի տակդիրներ և օրգանայզերներ։',
+    tagHighDetail: 'Բարձր մանրամասնություն',
+    tagKeychains: 'Անհատական բրելոկներ',
+    sec2Kicker: '02 // WORKFLOW PIPELINE',
+    sec2Title: 'Ինչպես ենք աշխատում',
+    sec2Desc: 'Պատվերի երկու հարմար ձևաչափ՝ պատրաստի մոդելներ կատալոգից կամ անհատական արտադրություն ձեր խնդրի համար։',
+    workflowQuote: 'Մեր աշխատանքի գլխավոր առավելությունը՝ մենք արդեն ունենք պատրաստի մոդելներ կատալոգում, ձեզ մնում է միայն ընտրել անհրաժեշտ դետալը, ձևակերպել պատվերը և սպասել։ Իսկ եթե անհրաժեշտ դետալը դեռ չկա, կարող ենք պատրաստել պատվերով՝ վերցնում ենք գրեթե ցանկացած բարդության խնդիր, վերականգնում ենք կոտրված նմուշով, մոդելավորում չափերով կամ նկարով և տպում համապատասխան նյութով։',
+    step1Label: 'ՊԱՏՐԱՍՏԻ ՄՈԴԵԼՆԵՐ',
+    step1Title: 'Ընտրություն պատրաստի կատալոգից',
+    step1Desc: 'Ընտրում եք ստուգված մոդելը մեր բազայից, ձևակերպում պատվերը մի քանի սեղմումով և սպասում պատրաստի դետալին։',
+    step2Label: 'ՑԱՆԿԱՑԱԾ ԲԱՐԴՈՒԹՅՈՒՆ',
+    step2Title: 'Ցանկացած բարդության անհատական պատվեր',
+    step2Desc: 'Եթե դետալը առկա չէ, ստեղծում ենք 3D մոդելը զրոյից՝ ձեր նկարով, գծագրով, չափերով կամ կոտրված բնօրինակով։',
+    step3Label: '3D ԱՐՏԱԴՐՈՒԹՅՈՒՆ',
+    step3Title: 'Նյութի ընտրություն և 3D տպագրություն',
+    step3Desc: 'Ընտրում ենք ինժեներական պլաստիկը իրական ծանրաբեռնվածության և ջերմաստիճանի համար (Nylon, ABS-GF, PETG, ASA) և սկսում ճշգրիտ տպագրությունը։',
+    step4Label: 'ՈՐԱԿԻ ՎԵՐԱՀՍԿՈՂՈՒԹՅՈՒՆ',
+    step4Title: 'Որակի ստուգում և հանձնում',
+    step4Desc: 'Ստուգում ենք յուրաքանչյուր դետալի երկրաչափությունը, նստեցումը և ամրությունը Հրազդանում հանձնելուց կամ ՀՀ-ում առաքելուց առաջ։',
+    sec3Kicker: '03 // MATERIAL SPECS',
+    sec3Title: 'Ինժեներական պոլիմերներ իրական ծանրաբեռնվածության համար',
+    sec3Desc: 'Մենք չենք օգտագործում փխրուն դեկորատիվ PLA մեքենայի պատասխանատու հանգույցների համար։ Յուրաքանչյուր դետալ տպվում է թրթռումներին, ցրտին և շոգին դիմացող նյութով։',
+    mat1Title: 'PA12 / NYLON',
+    mat1Temp: '120°C',
+    mat1Desc: 'Իդեալական է ատամնանիվների, թևքերի և շփվող մեխանիզմների համար։ Բարձր մաշակայունություն և առաձգականություն։',
+    mat2Title: 'ABS-GF / CARBON',
+    mat2Temp: '115°C',
+    mat2Desc: 'Ամրացված է ապակեթելով կամ ածխաթելով։ Առավելագույն կոշտություն ամրակների և բռնակների համար։',
+    mat3Title: 'PETG / ASA',
+    mat3Temp: 'UV-PRO',
+    mat3Desc: 'Չի գունաթափվում արևից և չի վախենում խոնավությունից։ Լավագույն ընտրությունը բամպերի փակիչների և էքստերիերի համար։',
+    finalPill: 'ՊԱՏՐԱՍՏԻ ՄՈԴԵԼՆԵՐ ԵՎ ՊԱՏՎԵՐ ՆՄՈՒՇՈՎ',
+    finalTitle: 'Պատրա՞ստ եք ընտրել կամ պատվիրել դետալը',
+    finalDesc: 'Անցեք կատալոգի էջ՝ պատրաստի մոդելները, գները տեսնելու և պատվեր ձևակերպելու համար',
+    finalBtn: 'Անցնել կատալոգի էջ →',
+    featPickup: 'Ինքնաբերում Հրազդանում՝ անվճար',
+    featDelivery: 'Առաքում Երևան՝ 2 000 ֏',
+    featTime: 'Պատրաստում՝ 2-3 օր',
+    footerDesc: 'ք. Հրազդան, Հայաստան · Ինժեներական 3D տպագրություն',
+    footerCatalog: 'Բացել կատալոգը'
+  }
+};
+</script>
 <script>
+const COVER_STORAGE_KEY = 'bellcraft3d_cover_i18n_v1';
+
+function loadCoverI18n() {
+  const merged = JSON.parse(JSON.stringify(DEFAULT_I18N));
+  try {
+    const saved = JSON.parse(localStorage.getItem(COVER_STORAGE_KEY));
+    if (saved && saved.ru) Object.assign(merged.ru, saved.ru);
+    if (saved && saved.hy) Object.assign(merged.hy, saved.hy);
+  } catch {}
+  return merged;
+}
+
+function saveCustomOverrides() {
+  const overrides = { ru: {}, hy: {} };
+  ['ru', 'hy'].forEach(lang => {
+    Object.keys(I18N[lang]).forEach(k => {
+      if (I18N[lang][k] !== DEFAULT_I18N[lang][k]) {
+        overrides[lang][k] = I18N[lang][k];
+      }
+    });
+  });
+  localStorage.setItem(COVER_STORAGE_KEY, JSON.stringify(overrides));
+}
+
+function getOwnerPin() {
+  try {
+    const s = JSON.parse(localStorage.getItem('bellcraft3d_settings_v4'));
+    if (s && s.adminPin) return String(s.adminPin);
+  } catch {}
+  return '2026';
+}
+
+let I18N = loadCoverI18n();
+let currentLang = localStorage.getItem('bellcraft3d_lang') || 'ru';
+if (currentLang !== 'hy' && currentLang !== 'ru') currentLang = 'ru';
+let isAdmin = false;
+let editingKey = null;
+let editingIsHtml = false;
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(window._toastT);
+  window._toastT = setTimeout(() => t.classList.remove('show'), 2300);
+}
+
+function applyLanguage(lang) {
+  currentLang = lang;
+  localStorage.setItem('bellcraft3d_lang', lang);
+  document.documentElement.lang = lang;
+
+  const dict = I18N[lang];
+  document.title = dict.pageTitle;
+
+  document.getElementById('langHyBtn').classList.toggle('active', lang === 'hy');
+  document.getElementById('langRuBtn').classList.toggle('active', lang === 'ru');
+
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (dict[key] !== undefined) el.textContent = dict[key];
+  });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => {
+    const key = el.getAttribute('data-i18n-html');
+    if (dict[key] !== undefined) el.innerHTML = dict[key];
+  });
+}
+
+function setAdminMode(enabled) {
+  isAdmin = enabled;
+  document.getElementById('adminBar').classList.toggle('hidden', !enabled);
+  document.getElementById('appRoot').classList.toggle('admin-edit-mode', enabled);
+  document.getElementById('ownerLockIcon').setAttribute('stroke', enabled ? '#facc15' : 'rgba(250,204,21,0.65)');
+}
+
+document.getElementById('langHyBtn').addEventListener('click', () => applyLanguage('hy'));
+document.getElementById('langRuBtn').addEventListener('click', () => applyLanguage('ru'));
+
+// Owner Login
+document.getElementById('ownerTriggerBtn').addEventListener('click', () => {
+  if (isAdmin) return;
+  document.getElementById('ownerPinInput').value = '';
+  document.getElementById('ownerLoginError').classList.add('hidden');
+  document.getElementById('ownerLoginModal').classList.remove('hidden');
+  setTimeout(() => document.getElementById('ownerPinInput').focus(), 60);
+});
+
+document.getElementById('closeOwnerLoginBtn').addEventListener('click', () => {
+  document.getElementById('ownerLoginModal').classList.add('hidden');
+});
+
+function verifyOwnerPin() {
+  const val = document.getElementById('ownerPinInput').value.trim();
+  if (val === getOwnerPin()) {
+    document.getElementById('ownerLoginModal').classList.add('hidden');
+    setAdminMode(true);
+    showToast('Режим владельца включён — нажмите на любой текст');
+  } else {
+    document.getElementById('ownerLoginError').classList.remove('hidden');
+  }
+}
+
+document.getElementById('confirmOwnerLoginBtn').addEventListener('click', verifyOwnerPin);
+document.getElementById('ownerPinInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') verifyOwnerPin();
+});
+document.getElementById('adminLogoutBtn').addEventListener('click', () => {
+  setAdminMode(false);
+  showToast('Режим владельца выключен');
+});
+
+// Intercept clicks on any editable text when in Admin Mode
+document.getElementById('appRoot').addEventListener('click', (e) => {
+  if (!isAdmin) return;
+  const target = e.target.closest('[data-i18n], [data-i18n-html]');
+  if (!target) return;
+  e.preventDefault();
+  e.stopPropagation();
+
+  editingIsHtml = target.hasAttribute('data-i18n-html');
+  editingKey = target.getAttribute(editingIsHtml ? 'data-i18n-html' : 'data-i18n');
+  document.getElementById('textEditLangLabel').textContent = 'Язык: ' + (currentLang === 'hy' ? 'ՀԱՅ (Армянский)' : 'РУС (Русский)');
+  document.getElementById('textEditArea').value = I18N[currentLang][editingKey] || '';
+  document.getElementById('textEditModal').classList.remove('hidden');
+  setTimeout(() => document.getElementById('textEditArea').focus(), 60);
+});
+
+document.getElementById('closeTextEditBtn').addEventListener('click', () => {
+  document.getElementById('textEditModal').classList.add('hidden');
+});
+
+document.getElementById('saveSingleTextBtn').addEventListener('click', () => {
+  if (!editingKey) return;
+  I18N[currentLang][editingKey] = document.getElementById('textEditArea').value;
+  saveCustomOverrides();
+  applyLanguage(currentLang);
+  document.getElementById('textEditModal').classList.add('hidden');
+  showToast('Текст сохранён');
+});
+
+document.getElementById('resetSingleTextBtn').addEventListener('click', () => {
+  if (!editingKey) return;
+  I18N[currentLang][editingKey] = DEFAULT_I18N[currentLang][editingKey];
+  saveCustomOverrides();
+  applyLanguage(currentLang);
+  document.getElementById('textEditModal').classList.add('hidden');
+  showToast('Текст сброшен к исходному');
+});
+
+document.getElementById('adminResetTextsBtn').addEventListener('click', () => {
+  if (!confirm('Сбросить все изменённые тексты обложки к исходным?')) return;
+  localStorage.removeItem(COVER_STORAGE_KEY);
+  I18N = JSON.parse(JSON.stringify(DEFAULT_I18N));
+  applyLanguage(currentLang);
+  showToast('Все тексты сброшены');
+});
+
+// Export updated index.html with baked-in texts for GitHub upload
+document.getElementById('adminExportHtmlBtn').addEventListener('click', () => {
+  const wasAdmin = isAdmin;
+  if (wasAdmin) setAdminMode(false);
+  applyLanguage('ru');
+
+  const docClone = document.documentElement.cloneNode(true);
+  const dataScript = docClone.querySelector('#i18nDataScript');
+  if (dataScript) {
+    dataScript.textContent = '\nconst DEFAULT_I18N = ' + JSON.stringify(I18N, null, 2) + ';\n';
+  }
+  const htmlContent = '<!DOCTYPE html>\n' + docClone.outerHTML;
+  const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'index.html';
+  a.click();
+  URL.revokeObjectURL(url);
+
+  if (wasAdmin) setAdminMode(true);
+  showToast('index.html скачан — загрузите его на GitHub');
+});
+
+applyLanguage(currentLang);
+if (new URLSearchParams(window.location.search).get('admin') === '1') {
+  document.getElementById('ownerLoginModal').classList.remove('hidden');
+}
+
 const canvas=document.getElementById('heroGearCanvas'),ctx=canvas.getContext('2d');let dpr=window.devicePixelRatio||1,width=Math.min(window.innerWidth,600),height=400;function resize(){width=Math.min(window.innerWidth,600);canvas.width=width*dpr;canvas.height=height*dpr;canvas.style.width=width+'px';canvas.style.height=height+'px';ctx.setTransform(dpr,0,0,dpr,0,0)}resize();window.addEventListener('resize',resize);let rotation=0;
 function project3D(x,y,z,a,t,cx,cy,s){let rx=x*Math.cos(a)-z*Math.sin(a),rz=x*Math.sin(a)+z*Math.cos(a),ry=y*Math.cos(t)-rz*Math.sin(t),fz=y*Math.sin(t)+rz*Math.cos(t),p=600/(600+fz);return{x:cx+rx*p*s,y:cy-ry*p*s}}
 function draw(){ctx.clearRect(0,0,width,height);rotation+=.003;let cx=width/2,cy=height*.7,tilt=.95,scale=2.2,half=100;ctx.lineWidth=1;for(let g=-half;g<=half;g+=20){let a=project3D(g,0,-half,rotation,tilt,cx,cy,scale),b=project3D(g,0,half,rotation,tilt,cx,cy,scale),c=project3D(-half,0,g,rotation,tilt,cx,cy,scale),d=project3D(half,0,g,rotation,tilt,cx,cy,scale);ctx.strokeStyle='rgba(250,204,21,.05)';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.moveTo(c.x,c.y);ctx.lineTo(d.x,d.y);ctx.stroke()}

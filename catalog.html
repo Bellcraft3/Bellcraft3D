@@ -195,7 +195,7 @@
     <div class="max-w-3xl mx-auto px-4 pt-3.5 pb-2.5">
       <div class="flex items-center justify-between gap-2 mb-3">
         <!-- Brand Logo & Name -->
-        <div class="flex items-center gap-2.5 min-w-0">
+        <a href="index.html" class="flex items-center gap-2.5 min-w-0 hover:opacity-90 transition" title="На главную">
           <div class="w-10 h-10 rounded-xl bg-black border border-yellow-400/50 flex items-center justify-center shrink-0 shadow-[0_0_20px_rgba(250,204,21,0.16)]">
             <svg class="w-7 h-7" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
               <rect x="11" y="9" width="42" height="44" rx="4" stroke="#FFFFFF" stroke-width="2.8"/>
@@ -214,10 +214,11 @@
             </div>
             <p class="font-mono text-[10px] text-yellow-400/80 uppercase tracking-widest mt-1 truncate">3D PRINTING · AUTO PARTS</p>
           </div>
-        </div>
+        </a>
 
         <!-- Right Controls: Language Switcher (ՀԱՅ / РУС) + Instagram Link -->
         <div class="flex items-center gap-1.5 shrink-0">
+          <a href="index.html" class="px-2 py-1 rounded-lg bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-800 text-[11px] font-mono text-zinc-300 hover:text-yellow-400 transition shrink-0" data-i18n="backHomeBtn">← Главная</a>
           <div class="inline-flex rounded-lg bg-zinc-900/90 border border-zinc-800 p-0.5 font-mono text-[11px]" role="group" aria-label="Language switcher">
             <button id="langHyBtn" class="px-2 py-1 rounded-md font-bold transition text-zinc-400 hover:text-white">ՀԱՅ</button>
             <button id="langRuBtn" class="px-2 py-1 rounded-md font-bold transition bg-yellow-400 text-black">РУС</button>
@@ -870,6 +871,7 @@
 
     const I18N = {
       ru: {
+        backHomeBtn: '← Главная',
         searchPlaceholder: 'Деталь, марка авто, OEM или BC-001...',
         infoPickup: 'Раздан: самовывоз 0 ֏',
         infoDelivery: 'Ереван: +2 000 ֏ · Области: 2 000–6 000 ֏',
@@ -929,6 +931,7 @@
         toastBotSent: 'Заказ передан боту!'
       },
       hy: {
+        backHomeBtn: '← Գլխավոր',
         searchPlaceholder: 'Դետալ, մեքենայի մակնիշ, OEM կամ BC-001...',
         infoPickup: 'Հրազդան. ինքնաբերում 0 ֏',
         infoDelivery: 'Երևան՝ +2 000 ֏ · Մարզեր՝ 2 000–6 000 ֏',
