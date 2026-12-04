@@ -155,11 +155,12 @@
         linear-gradient(to right, rgba(202, 138, 4, 0.06) 1px, transparent 1px),
         linear-gradient(to bottom, rgba(0, 0, 0, 0.04) 1px, transparent 1px);
     }
-    html.theme-light .glass-header { background: rgba(255, 255, 255, 0.88); border-color: rgba(202, 138, 4, 0.25); }
-    html.theme-light .glass-card { background: rgba(255, 255, 255, 0.88); border-color: #e4e4e7; box-shadow: 0 2px 10px rgba(0,0,0,0.04); }
-    html.theme-light .glass-card:hover { background: #ffffff; }
-    html.theme-light .glass-footer { background: rgba(255, 255, 255, 0.9); border-color: #e4e4e7; }
+    html.theme-light .glass-header { background: rgba(255, 255, 255, 0.78); border-color: rgba(202, 138, 4, 0.25); }
+    html.theme-light .glass-card { background: rgba(255, 255, 255, 0.65); border-color: rgba(228, 228, 231, 0.85); box-shadow: 0 2px 10px rgba(0,0,0,0.04); }
+    html.theme-light .glass-card:hover { background: rgba(255, 255, 255, 0.8); }
+    html.theme-light .glass-footer { background: rgba(255, 255, 255, 0.78); border-color: rgba(228, 228, 231, 0.85); }
     html.theme-light .scroll-fade-wrap { --fade-bg: rgba(255, 255, 255, 0.95) !important; }
+    html.theme-light .bg-yellow-400 .scroll-fade-wrap { --fade-bg: #FACC15 !important; }
     html.theme-light .text-white { color: #18181b !important; }
     html.theme-light .text-zinc-200, html.theme-light .text-zinc-300 { color: #3f3f46 !important; }
     html.theme-light .text-zinc-400, html.theme-light .text-zinc-500 { color: #71717a !important; }
@@ -232,8 +233,8 @@
     <div class="max-w-3xl mx-auto px-4 pt-3.5 pb-2.5">
       <div class="flex items-center justify-between gap-2 mb-3">
         <!-- Brand Logo & Name -->
-        <a href="index.html" class="flex items-center gap-2.5 min-w-0 hover:opacity-90 transition" title="На главную">
-          <div class="logo-box w-10 h-10 rounded-xl bg-black border border-yellow-400/50 flex items-center justify-center shrink-0 shadow-[0_0_20px_rgba(250,204,21,0.16)]">
+        <a href="index.html" class="flex items-center gap-2 min-w-0 flex-1 hover:opacity-90 transition" title="На главную">
+          <div class="logo-box w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-black border border-yellow-400/50 flex items-center justify-center shrink-0 shadow-[0_0_20px_rgba(250,204,21,0.16)]">
             <svg class="brand-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
   <rect class="logo-frame" x="12" y="10" width="40" height="36" rx="4" stroke-width="3.2"/>
   <line class="logo-frame" x1="12" y1="20" x2="52" y2="20" stroke-width="2.4"/>
@@ -249,7 +250,7 @@
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
-              <h1 class="font-extrabold tracking-tight text-base sm:text-lg leading-none text-white truncate">BellCraft<span class="text-yellow-400">3D</span></h1>
+              <h1 class="font-extrabold tracking-tight text-[15px] sm:text-lg leading-none text-white whitespace-nowrap">BellCraft<span class="text-yellow-400">3D</span></h1>
               <span class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded bg-yellow-400/15 border border-yellow-400/35 font-mono text-[9px] text-yellow-400 uppercase">RA · Hrazdan</span>
             </div>
             <p class="font-mono text-[10px] text-yellow-400/80 uppercase tracking-widest mt-1 truncate">3D PRINTING · AUTO PARTS</p>
@@ -258,7 +259,6 @@
 
         <!-- Right Controls: Language Switcher (ՀԱՅ / РУС) + Instagram Link -->
         <div class="flex items-center gap-1.5 shrink-0">
-          <a href="index.html" class="px-2 py-1 rounded-lg bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-800 text-[11px] font-mono text-zinc-300 hover:text-yellow-400 transition shrink-0" data-i18n="backHomeBtn">← Главная</a>
           <button id="themeToggleBtn" type="button" class="px-2 py-1 rounded-lg bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-800 text-xs transition shrink-0" title="Дневная / Ночная тема">☀️</button>
           <div class="inline-flex rounded-lg bg-zinc-900/90 border border-zinc-800 p-0.5 font-mono text-[11px]" role="group" aria-label="Language switcher">
             <button id="langHyBtn" class="px-2 py-1 rounded-md font-bold transition text-zinc-400 hover:text-white">ՀԱՅ</button>
@@ -471,9 +471,15 @@
 
       <!-- Car Model & Delivery Details -->
       <div class="bg-zinc-900/70 border border-zinc-800 rounded-xl p-3.5 mb-3 space-y-2.5">
-        <div>
-          <label class="block text-[11px] font-mono text-zinc-400 mb-1" data-i18n="carModelLabel">Марка, модель и год авто (для проверки посадки)</label>
-          <input id="orderCarModelInput" type="text" placeholder="Например: BMW E46 2003 / Toyota Camry 50" class="w-full bg-zinc-950 border border-zinc-800 focus:border-yellow-400 rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-600 outline-none" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-mono text-zinc-400 mb-1" data-i18n="clientNameLabel">Ваше имя</label>
+            <input id="clientNameInput" type="text" placeholder="Например: Армен" class="w-full bg-zinc-950 border border-zinc-800 focus:border-yellow-400 rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-600 outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-mono text-zinc-400 mb-1" data-i18n="carModelLabel">Марка, модель и год авто</label>
+            <input id="orderCarModelInput" type="text" placeholder="Например: BMW E46 2003 / Toyota Camry 50" class="w-full bg-zinc-950 border border-zinc-800 focus:border-yellow-400 rounded-lg px-3 py-2 text-xs text-white placeholder-zinc-600 outline-none" />
+          </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div>
@@ -558,9 +564,15 @@
       </div>
 
       <div class="space-y-3 mb-4">
-        <div>
-          <label class="block text-[11px] font-mono text-zinc-400 mb-1" data-i18n="customCarLabel">Марка, модель и год автомобиля *</label>
-          <input id="customCarInput" type="text" placeholder="Например: Mercedes W211 2005 / Hyundai Elantra" class="w-full bg-zinc-900 border border-zinc-800 focus:border-yellow-400 rounded-xl px-3 py-2.5 text-sm text-white placeholder-zinc-600 outline-none" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-mono text-zinc-400 mb-1" data-i18n="clientNameLabel">Ваше имя</label>
+            <input id="customNameInput" type="text" placeholder="Например: Армен" class="w-full bg-zinc-900 border border-zinc-800 focus:border-yellow-400 rounded-xl px-3 py-2.5 text-sm text-white placeholder-zinc-600 outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-mono text-zinc-400 mb-1" data-i18n="customCarLabel">Марка, модель и год автомобиля *</label>
+            <input id="customCarInput" type="text" placeholder="Например: Mercedes W211 2005" class="w-full bg-zinc-900 border border-zinc-800 focus:border-yellow-400 rounded-xl px-3 py-2.5 text-sm text-white placeholder-zinc-600 outline-none" />
+          </div>
         </div>
         <div>
           <label class="block text-[11px] font-mono text-zinc-400 mb-1" data-i18n="customPartLabel">Какая деталь сломалась и есть ли образец? *</label>
@@ -990,6 +1002,8 @@
         delPickup: 'Самовывоз — г. Раздан (0 ֏)',
         delYerevan: 'Доставка в Ереван (+2 000 ֏)',
         delRegions: 'Доставка по областям РА (2 000–6 000 ֏)',
+        clientNameLabel: 'Ваше имя',
+        clientNamePlaceholder: 'Например: Армен',
         clientPhoneLabel: 'Ваш телефон для связи',
         subtotalLabel: 'Детали:',
         deliveryCostLabel: 'Доставка:',
@@ -1061,6 +1075,8 @@
         delPickup: 'Ինքնաբերում — ք. Հրազդան (0 ֏)',
         delYerevan: 'Առաքում Երևան (+2 000 ֏)',
         delRegions: 'Առաքում ՀՀ մարզեր (2 000–6 000 ֏)',
+        clientNameLabel: 'Ձեր անունը',
+        clientNamePlaceholder: 'Օրինակ՝ Արմեն',
         clientPhoneLabel: 'Ձեր հեռախոսահամարը',
         subtotalLabel: 'Դետալներ՝',
         deliveryCostLabel: 'Առաքում՝',
@@ -1365,6 +1381,7 @@
         subtotal: Number(o.subtotal) || 0,
         delivery_code: o.deliveryCode || 'pickup',
         amount: o.amount || '',
+        customer_name: o.customerName || '',
         phone: o.phone || '—',
         channel: o.channel || '',
         status: o.status || 'Новый',
@@ -1385,6 +1402,7 @@
         subtotal: Number(r.subtotal) || 0,
         deliveryCode: r.delivery_code || 'pickup',
         amount: r.amount || '',
+        customerName: r.customer_name || '',
         phone: r.phone || '—',
         channel: r.channel || '',
         status: r.status || 'Новый',
@@ -1416,8 +1434,15 @@
 
     async function sbInsertOrder(o) {
       if (!sb) return;
-      const { error } = await sb.from('orders').upsert(orderToRow(o), { onConflict: 'id' });
-      if (error) console.warn('Order insert error:', error);
+      const row = orderToRow(o);
+      const { error } = await sb.from('orders').upsert(row, { onConflict: 'id' });
+      if (error && String(error.message || '').includes('customer_name')) {
+        delete row.customer_name;
+        const retry = await sb.from('orders').upsert(row, { onConflict: 'id' });
+        if (retry.error) console.warn('Order insert error:', retry.error);
+      } else if (error) {
+        console.warn('Order insert error:', error);
+      }
     }
 
     async function sbUpdateOrderStatus(id, status) {
@@ -1687,6 +1712,13 @@
         document.getElementById('sendTgBotDirectBtn').classList.remove('hidden');
         document.getElementById('sendCustomBotBtn').classList.remove('hidden');
 
+        const tgFirstName = tgWebApp.initDataUnsafe?.user?.first_name;
+        if (tgFirstName) {
+          const nameEl = document.getElementById('clientNameInput');
+          const cNameEl = document.getElementById('customNameInput');
+          if (nameEl && !nameEl.value) nameEl.value = tgFirstName;
+          if (cNameEl && !cNameEl.value) cNameEl.value = tgFirstName;
+        }
         // Pre-fill language from Telegram user if no explicit choice saved
         if (!localStorage.getItem('bellcraft3d_lang') && tgWebApp.initDataUnsafe?.user?.language_code === 'hy') {
           currentLang = 'hy';
@@ -1758,6 +1790,8 @@
 
       document.getElementById('searchInput').placeholder = dict.searchPlaceholder;
       document.getElementById('orderCarModelInput').placeholder = dict.carModelPlaceholder;
+      document.getElementById('clientNameInput').placeholder = dict.clientNamePlaceholder;
+      document.getElementById('customNameInput').placeholder = dict.clientNamePlaceholder;
 
       document.querySelectorAll('[data-i18n]').forEach(el => {
         const key = el.getAttribute('data-i18n');
@@ -2157,6 +2191,7 @@
       const subtotal = items.reduce((s, x) => s + x.product.price * x.qty, 0);
       const deliveryCode = document.getElementById('orderDeliverySelect').value;
       const delivery = getDeliveryInfo(deliveryCode);
+      const clientName = document.getElementById('clientNameInput').value.trim();
       const carModel = document.getElementById('orderCarModelInput').value.trim();
       const clientPhone = document.getElementById('clientPhoneInput').value.trim();
 
@@ -2177,6 +2212,7 @@
           `\nԴետալներ՝ ${formatPriceAMD(subtotal)}` +
           `\nՍտացում՝ ${delivery.label} (${delivery.costText})` +
           `\nԸնդամենը՝ ${totalFormatted}`;
+        if (clientName) message += `\nԱնուն՝ ${clientName}`;
         if (carModel) message += `\nՄեքենա՝ ${carModel}`;
         if (clientPhone) message += `\nՀեռ.՝ ${clientPhone}`;
       } else {
@@ -2185,11 +2221,12 @@
           `\nДетали: ${formatPriceAMD(subtotal)}` +
           `\nПолучение: ${delivery.label} (${delivery.costText})` +
           `\nИтого: ${totalFormatted}`;
+        if (clientName) message += `\nИмя: ${clientName}`;
         if (carModel) message += `\nАвто: ${carModel}`;
         if (clientPhone) message += `\nТелефон: ${clientPhone}`;
       }
 
-      return { items, subtotal, delivery, deliveryCode, totalFormatted, carModel, clientPhone, message };
+      return { items, subtotal, delivery, deliveryCode, totalFormatted, clientName, carModel, clientPhone, message };
     }
 
     function updateCartModalContent() {
@@ -2351,6 +2388,7 @@
         subtotal: summary.subtotal || 0,
         deliveryCode: summary.deliveryCode || 'pickup',
         amount: summary.totalFormatted || 'По образцу',
+        customerName: summary.clientName || '',
         phone: summary.clientPhone || '—',
         channel,
         status: 'Новый',
@@ -2382,6 +2420,7 @@
     }
 
     function buildCustomOrderSummary() {
+      const clientName = document.getElementById('customNameInput').value.trim();
       const carModel = document.getElementById('customCarInput').value.trim();
       const desc = document.getElementById('customDescInput').value.trim();
       const deliveryCode = document.getElementById('customDeliverySelect').value;
@@ -2391,12 +2430,14 @@
       let message;
       if (currentLang === 'hy') {
         message = `Բարև ձեզ, BellCraft3D! Անհատական 3D տպագրության հարցում (նմուշով/նկարով).\n` +
+          (clientName ? `Անուն՝ ${clientName}\n` : '') +
           `Մեքենա՝ ${carModel}\n` +
           `Դետալ՝ ${desc}\n` +
           `Ստացում՝ ${delivery.label} (${delivery.costText})`;
         if (clientPhone) message += `\nՀեռ.՝ ${clientPhone}`;
       } else {
         message = `Здравствуйте, BellCraft3D! Заявка на 3D-печать по образцу/фото:\n` +
+          (clientName ? `Имя: ${clientName}\n` : '') +
           `Авто: ${carModel}\n` +
           `Деталь: ${desc}\n` +
           `Получение: ${delivery.label} (${delivery.costText})`;
@@ -2405,6 +2446,7 @@
 
       return {
         itemsLabel: 'ПО ОБРАЗЦУ',
+        clientName,
         carModel: `${carModel} — ${desc}`,
         delivery,
         deliveryCode,
@@ -2762,6 +2804,7 @@
 
             <div class="flex items-center justify-between gap-2 text-[11px] text-zinc-400 pt-1.5 border-t border-zinc-800/70">
               <div class="truncate">
+                ${o.customerName ? `<span class="font-semibold text-white mr-2">${o.customerName}</span>` : ''}
                 ${o.phone && o.phone !== '—' ? `<span class="font-mono text-yellow-300/90 mr-2">${o.phone}</span>` : ''}
                 <span>${o.title}</span>
               </div>
@@ -2855,9 +2898,12 @@
       document.getElementById('odTotalAmount').textContent = order.amount || '—';
 
       const phoneClean = order.phone && order.phone !== '—' ? order.phone.replace(/[^+\d]/g, '') : '';
-      document.getElementById('odPhoneBox').innerHTML = phoneClean
+      const phoneHtml = phoneClean
         ? `<a href="tel:${phoneClean}" class="text-yellow-300 underline hover:text-yellow-200">${order.phone}</a>`
         : '—';
+      document.getElementById('odPhoneBox').innerHTML = order.customerName
+        ? `<span class="text-white font-semibold mr-2">${order.customerName}</span>${phoneHtml}`
+        : phoneHtml;
 
       const statusSel = document.getElementById('odStatusSelect');
       statusSel.className = `rounded-lg border px-2.5 py-1 text-xs font-mono outline-none bg-zinc-950 ${getStatusBadgeClass(order.status)}`;
@@ -3166,6 +3212,7 @@
       closeCartModal();
     });
 
+    document.getElementById('clientNameInput').addEventListener('input', updateCartModalContent);
     document.getElementById('orderCarModelInput').addEventListener('input', updateCartModalContent);
     document.getElementById('orderDeliverySelect').addEventListener('change', updateCartModalContent);
     document.getElementById('clientPhoneInput').addEventListener('input', updateCartModalContent);
