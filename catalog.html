@@ -1668,8 +1668,6 @@
             currentLang = lang;
             localStorage.setItem('bellcraft3d_lang', lang);
             applyLanguage();
-    syncFromSupabase();
-    setInterval(() => { if (isAdmin) sbFetchOrders(); }, 15000);
           }
         }
       };
@@ -3757,7 +3755,11 @@
     initHorizontalStrips();
     updateBrandLinks();
     updateAdminOrdersBadge();
+    updateMyOrdersBadge();
     applyLanguage();
+    syncFromSupabase();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) syncFromSupabase(); });
+    setInterval(() => { syncFromSupabase(); }, 20000);
 
     if (new URLSearchParams(window.location.search).get('admin') === '1') {
       document.getElementById('ownerLoginModal').classList.remove('hidden');

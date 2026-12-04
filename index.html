@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>BellCraft3D — Главная обложка</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+Armenian:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -299,6 +300,40 @@ const DEFAULT_I18N = {
 </script>
 <script>
 const COVER_STORAGE_KEY = 'bellcraft3d_cover_i18n_v1';
+const SUPABASE_URL = 'https://qanzlhsghraxfqgkqgzh.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_Df3I3NLXmKMLIjh4H9fLog__Z2STUpV';
+const sb = (window.supabase && window.supabase.createClient)
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+  : null;
+
+async function sbSaveCoverKey(key, ruVal, hyVal) {
+  if (!sb) return;
+  const { error } = await sb.from('site_content').upsert({ key, ru: ruVal, hy: hyVal }, { onConflict: 'key' });
+  if (error) showToast('Ошибка базы: ' + error.message);
+}
+
+async function sbResetAllCover() {
+  if (!sb) return;
+  const { error } = await sb.from('site_content').delete().neq('key', '');
+  if (error) showToast('Ошибка базы: ' + error.message);
+}
+
+async function syncCoverFromSupabase() {
+  if (!sb) return;
+  try {
+    const { data, error } = await sb.from('site_content').select('*');
+    if (!error && Array.isArray(data) && data.length > 0) {
+      data.forEach(row => {
+        if (row.key && row.ru !== undefined) I18N.ru[row.key] = row.ru;
+        if (row.key && row.hy !== undefined) I18N.hy[row.key] = row.hy;
+      });
+      saveCustomOverrides();
+      applyLanguage(currentLang);
+    }
+  } catch (e) {
+    console.warn('Cover sync error:', e);
+  }
+}
 
 function loadCoverI18n() {
   const merged = JSON.parse(JSON.stringify(DEFAULT_I18N));
@@ -433,26 +468,29 @@ document.getElementById('saveSingleTextBtn').addEventListener('click', () => {
   if (!editingKey) return;
   I18N[currentLang][editingKey] = document.getElementById('textEditArea').value;
   saveCustomOverrides();
+  sbSaveCoverKey(editingKey, I18N.ru[editingKey] || '', I18N.hy[editingKey] || '');
   applyLanguage(currentLang);
   document.getElementById('textEditModal').classList.add('hidden');
-  showToast('Текст сохранён');
+  showToast('Текст сохранён для всех');
 });
 
 document.getElementById('resetSingleTextBtn').addEventListener('click', () => {
   if (!editingKey) return;
   I18N[currentLang][editingKey] = DEFAULT_I18N[currentLang][editingKey];
   saveCustomOverrides();
+  sbSaveCoverKey(editingKey, I18N.ru[editingKey] || '', I18N.hy[editingKey] || '');
   applyLanguage(currentLang);
   document.getElementById('textEditModal').classList.add('hidden');
-  showToast('Текст сброшен к исходному');
+  showToast('Текст сброшен для всех');
 });
 
 document.getElementById('adminResetTextsBtn').addEventListener('click', () => {
   if (!confirm('Сбросить все изменённые тексты обложки к исходным?')) return;
   localStorage.removeItem(COVER_STORAGE_KEY);
   I18N = JSON.parse(JSON.stringify(DEFAULT_I18N));
+  sbResetAllCover();
   applyLanguage(currentLang);
-  showToast('Все тексты сброшены');
+  showToast('Все тексты сброшены для всех');
 });
 
 // Export updated index.html with baked-in texts for GitHub upload
@@ -480,6 +518,8 @@ document.getElementById('adminExportHtmlBtn').addEventListener('click', () => {
 });
 
 applyLanguage(currentLang);
+syncCoverFromSupabase();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncCoverFromSupabase(); });
 if (new URLSearchParams(window.location.search).get('admin') === '1') {
   document.getElementById('ownerLoginModal').classList.remove('hidden');
 }
