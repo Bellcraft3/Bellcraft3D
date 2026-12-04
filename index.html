@@ -46,6 +46,33 @@ footer{padding:24px 20px;border-top:1px solid var(--border-subtle);display:flex;
 .toast.show{opacity:1}
 
 @media(min-width:601px){body{padding:20px 0}.container{border:1px solid #1d1d1d;border-radius:14px;overflow:hidden}}
+
+html.theme-light{--bg-primary:#f4f4f5;--bg-card:#ffffff;--border-subtle:#e4e4e7;--border-accent:#ca8a04;--accent:#eab308;--accent-glow:rgba(234,179,8,.22);--text-primary:#18181b;--text-secondary:#52525b;--text-muted:#71717a}
+html.theme-light body{background:#e4e4e7}
+html.theme-light .container{box-shadow:0 0 40px rgba(0,0,0,.08);border-color:#d4d4d8}
+html.theme-light header{background:rgba(255,255,255,.9)}
+html.theme-light .bg-grid{background-image:linear-gradient(to right,rgba(0,0,0,.04) 1px,transparent 1px),linear-gradient(to bottom,rgba(0,0,0,.04) 1px,transparent 1px)}
+html.theme-light .hero-pill{background:rgba(255,255,255,.85);color:#3f3f46}
+html.theme-light .btn-secondary{background:rgba(255,255,255,.9);color:#18181b}
+html.theme-light .card-icon-box,html.theme-light .tag{background:#f4f4f5;border-color:#e4e4e7}
+html.theme-light .tag{color:#a16207}
+html.theme-light .text-accent,html.theme-light .section-kicker,html.theme-light .step-label,html.theme-light .material-title,html.theme-light .final-pill{color:#a16207}
+html.theme-light .final-cta{box-shadow:0 10px 30px rgba(0,0,0,.07)}
+html.theme-light .modal-card{background:#ffffff;border-color:#eab308}
+html.theme-light .modal-head h3{color:#18181b}
+html.theme-light .modal-input,html.theme-light .modal-textarea,html.theme-light .modal-close,html.theme-light .modal-btn-secondary{background:#f4f4f5;border-color:#d4d4d8;color:#18181b}
+.theme-btn{background:var(--bg-card);border:1px solid var(--border-subtle);color:var(--text-primary);border-radius:6px;padding:6px 8px;font-size:13px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+
+.brand-svg{width:26px;height:26px;display:block}
+.logo-frame{stroke:#FFFFFF}
+.logo-frame-fill{fill:#FFFFFF}
+.logo-accent-fill{fill:#FACC15}
+.logo-accent-stroke{stroke:#FACC15}
+html.theme-light .brand-icon{background:#ffffff;border-color:#18181b}
+html.theme-light .logo-frame{stroke:#18181b}
+html.theme-light .logo-frame-fill{fill:#18181b}
+html.theme-light .logo-accent-fill{fill:#18181b}
+html.theme-light .logo-accent-stroke{stroke:#18181b}
 </style>
 </head>
 <body><div class="container" id="appRoot">
@@ -61,7 +88,18 @@ footer{padding:24px 20px;border-top:1px solid var(--border-subtle);display:flex;
   <button type="button" id="adminLogoutBtn" class="admin-btn admin-btn-soft">Выйти</button>
 </div>
 
-<header id="mainHeader"><a href="index.html" class="brand"><div class="brand-icon">◇</div><div><div class="brand-title">BELLCRAFT3D</div><div class="brand-sub" data-i18n="brandSub">3D PRINTING STUDIO</div></div></a><div class="header-actions"><div class="lang-switch"><button type="button" id="langHyBtn" class="lang-btn">ՀԱՅ</button><button type="button" id="langRuBtn" class="lang-btn active">РУС</button></div><a href="catalog.html" class="btn-header-catalog" data-i18n="headerCatalogBtn">Каталог →</a></div></header>
+<header id="mainHeader"><a href="index.html" class="brand"><div class="brand-icon"><svg class="brand-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect class="logo-frame" x="12" y="10" width="40" height="36" rx="4" stroke-width="3.2"/>
+  <line class="logo-frame" x1="12" y1="20" x2="52" y2="20" stroke-width="2.4"/>
+  <rect class="logo-accent-fill" x="26" y="15" width="12" height="10" rx="2"/>
+  <path class="logo-accent-fill" d="M28 25L32 30L36 25H28Z"/>
+  <path class="logo-accent-stroke" d="M23 35L32 30.5L41 35V43.5L32 48L23 43.5V35Z" stroke-width="2.4" stroke-linejoin="round"/>
+  <path class="logo-accent-stroke" d="M23 35L32 39.5L41 35M32 39.5V48" stroke-width="2.2" stroke-linejoin="round"/>
+  <path class="logo-frame" d="M10 46H54L56 54H8L10 46Z" stroke-width="2.6" stroke-linejoin="round"/>
+  <rect class="logo-frame-fill" x="16" y="48.5" width="12" height="3" rx="1.2"/>
+  <circle class="logo-frame-fill" cx="37" cy="50" r="1.8"/>
+  <circle class="logo-frame-fill" cx="44" cy="50" r="1.8"/>
+</svg></div><div><div class="brand-title">BELLCRAFT3D</div><div class="brand-sub" data-i18n="brandSub">3D PRINTING STUDIO</div></div></a><div class="header-actions"><button type="button" id="themeToggleBtn" class="theme-btn" title="Дневная / Ночная тема">☀️</button><div class="lang-switch"><button type="button" id="langHyBtn" class="lang-btn">ՀԱՅ</button><button type="button" id="langRuBtn" class="lang-btn active">РУС</button></div></div></header>
 
 <section class="hero"><div class="bg-grid"></div><canvas id="heroGearCanvas"></canvas><div class="hero-content">
 <div class="hero-pill"><span class="hero-pill-dot"></span><span data-i18n="heroPill">Г. РАЗДАН · АРМЕНИЯ · ИЗГОТОВЛЕНИЕ 2-3 ДНЯ</span></div>
@@ -517,6 +555,20 @@ document.getElementById('adminExportHtmlBtn').addEventListener('click', () => {
   showToast('index.html скачан — загрузите его на GitHub');
 });
 
+
+let currentTheme = localStorage.getItem('bellcraft3d_theme') || 'dark';
+function applyTheme(theme) {
+  currentTheme = theme === 'light' ? 'light' : 'dark';
+  localStorage.setItem('bellcraft3d_theme', currentTheme);
+  document.documentElement.classList.toggle('theme-light', currentTheme === 'light');
+  const btn = document.getElementById('themeToggleBtn');
+  if (btn) btn.textContent = currentTheme === 'light' ? '🌙' : '☀️';
+}
+document.getElementById('themeToggleBtn').addEventListener('click', () => {
+  applyTheme(currentTheme === 'light' ? 'dark' : 'light');
+});
+applyTheme(currentTheme);
+
 applyLanguage(currentLang);
 syncCoverFromSupabase();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) syncCoverFromSupabase(); });
@@ -526,6 +578,6 @@ if (new URLSearchParams(window.location.search).get('admin') === '1') {
 
 const canvas=document.getElementById('heroGearCanvas'),ctx=canvas.getContext('2d');let dpr=window.devicePixelRatio||1,width=Math.min(window.innerWidth,600),height=400;function resize(){width=Math.min(window.innerWidth,600);canvas.width=width*dpr;canvas.height=height*dpr;canvas.style.width=width+'px';canvas.style.height=height+'px';ctx.setTransform(dpr,0,0,dpr,0,0)}resize();window.addEventListener('resize',resize);let rotation=0;
 function project3D(x,y,z,a,t,cx,cy,s){let rx=x*Math.cos(a)-z*Math.sin(a),rz=x*Math.sin(a)+z*Math.cos(a),ry=y*Math.cos(t)-rz*Math.sin(t),fz=y*Math.sin(t)+rz*Math.cos(t),p=600/(600+fz);return{x:cx+rx*p*s,y:cy-ry*p*s}}
-function draw(){ctx.clearRect(0,0,width,height);rotation+=.003;let cx=width/2,cy=height*.7,tilt=.95,scale=2.2,half=100;ctx.lineWidth=1;for(let g=-half;g<=half;g+=20){let a=project3D(g,0,-half,rotation,tilt,cx,cy,scale),b=project3D(g,0,half,rotation,tilt,cx,cy,scale),c=project3D(-half,0,g,rotation,tilt,cx,cy,scale),d=project3D(half,0,g,rotation,tilt,cx,cy,scale);ctx.strokeStyle='rgba(250,204,21,.05)';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.moveTo(c.x,c.y);ctx.lineTo(d.x,d.y);ctx.stroke()}
-let teeth=16,outer=50,inner=40,h=12;function layer(y,top){ctx.beginPath();for(let i=0;i<=teeth*4;i++){let r=(i%4===1||i%4===2)?outer:inner,ang=i/(teeth*4)*Math.PI*2,p=project3D(Math.cos(ang)*r,y,Math.sin(ang)*r,rotation,tilt,cx,cy,scale);if(!i)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y)}ctx.closePath();ctx.strokeStyle=top?'rgba(250,204,21,.7)':'rgba(250,204,21,.15)';ctx.lineWidth=top?2:1;ctx.shadowBlur=top?10:0;ctx.shadowColor='rgba(250,204,21,.4)';ctx.stroke();ctx.shadowBlur=0}for(let i=0;i<4;i++)layer(i*h/4,false);layer(h,true);ctx.beginPath();for(let i=0;i<teeth*4;i+=4){let a=i/(teeth*4)*Math.PI*2,b=project3D(Math.cos(a)*outer,0,Math.sin(a)*outer,rotation,tilt,cx,cy,scale),t=project3D(Math.cos(a)*outer,h,Math.sin(a)*outer,rotation,tilt,cx,cy,scale);ctx.moveTo(b.x,b.y);ctx.lineTo(t.x,t.y)}ctx.strokeStyle='rgba(250,204,21,.2)';ctx.lineWidth=1;ctx.stroke();ctx.beginPath();for(let i=0;i<=32;i++){let a=i/32*Math.PI*2,p=project3D(Math.cos(a)*15,h,Math.sin(a)*15,rotation,tilt,cx,cy,scale);if(!i)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y)}ctx.closePath();ctx.strokeStyle='rgba(250,204,21,.5)';ctx.stroke();requestAnimationFrame(draw)}requestAnimationFrame(draw);
+function draw(){ctx.clearRect(0,0,width,height);rotation+=.003;let cx=width/2,cy=height*.7,tilt=.95,scale=2.2,half=100;ctx.lineWidth=1;for(let g=-half;g<=half;g+=20){let a=project3D(g,0,-half,rotation,tilt,cx,cy,scale),b=project3D(g,0,half,rotation,tilt,cx,cy,scale),c=project3D(-half,0,g,rotation,tilt,cx,cy,scale),d=project3D(half,0,g,rotation,tilt,cx,cy,scale);ctx.strokeStyle=currentTheme==='light'?'rgba(161,98,7,.10)':'rgba(250,204,21,.05)';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.moveTo(c.x,c.y);ctx.lineTo(d.x,d.y);ctx.stroke()}
+let teeth=16,outer=50,inner=40,h=12;function layer(y,top){ctx.beginPath();for(let i=0;i<=teeth*4;i++){let r=(i%4===1||i%4===2)?outer:inner,ang=i/(teeth*4)*Math.PI*2,p=project3D(Math.cos(ang)*r,y,Math.sin(ang)*r,rotation,tilt,cx,cy,scale);if(!i)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y)}ctx.closePath();ctx.strokeStyle=currentTheme==='light'?(top?'rgba(161,98,7,.65)':'rgba(161,98,7,.18)'):(top?'rgba(250,204,21,.7)':'rgba(250,204,21,.15)');ctx.lineWidth=top?2:1;ctx.shadowBlur=top?10:0;ctx.shadowColor='rgba(250,204,21,.4)';ctx.stroke();ctx.shadowBlur=0}for(let i=0;i<4;i++)layer(i*h/4,false);layer(h,true);ctx.beginPath();for(let i=0;i<teeth*4;i+=4){let a=i/(teeth*4)*Math.PI*2,b=project3D(Math.cos(a)*outer,0,Math.sin(a)*outer,rotation,tilt,cx,cy,scale),t=project3D(Math.cos(a)*outer,h,Math.sin(a)*outer,rotation,tilt,cx,cy,scale);ctx.moveTo(b.x,b.y);ctx.lineTo(t.x,t.y)}ctx.strokeStyle=currentTheme==='light'?'rgba(161,98,7,.22)':'rgba(250,204,21,.2)';ctx.lineWidth=1;ctx.stroke();ctx.beginPath();for(let i=0;i<=32;i++){let a=i/32*Math.PI*2,p=project3D(Math.cos(a)*15,h,Math.sin(a)*15,rotation,tilt,cx,cy,scale);if(!i)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y)}ctx.closePath();ctx.strokeStyle=currentTheme==='light'?'rgba(161,98,7,.5)':'rgba(250,204,21,.5)';ctx.stroke();requestAnimationFrame(draw)}requestAnimationFrame(draw);
 </script></body></html>

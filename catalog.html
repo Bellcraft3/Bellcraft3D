@@ -147,6 +147,42 @@
     .animate-sheet {
       animation: sheetUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
+
+    /* Morning / Day Light Theme */
+    html.theme-light body { background-color: #f4f4f5; color: #18181b; }
+    html.theme-light .grid-bg {
+      background-image:
+        linear-gradient(to right, rgba(202, 138, 4, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 0, 0, 0.04) 1px, transparent 1px);
+    }
+    html.theme-light .glass-header { background: rgba(255, 255, 255, 0.88); border-color: rgba(202, 138, 4, 0.25); }
+    html.theme-light .glass-card { background: rgba(255, 255, 255, 0.88); border-color: #e4e4e7; box-shadow: 0 2px 10px rgba(0,0,0,0.04); }
+    html.theme-light .glass-card:hover { background: #ffffff; }
+    html.theme-light .glass-footer { background: rgba(255, 255, 255, 0.9); border-color: #e4e4e7; }
+    html.theme-light .scroll-fade-wrap { --fade-bg: rgba(255, 255, 255, 0.95) !important; }
+    html.theme-light .text-white { color: #18181b !important; }
+    html.theme-light .text-zinc-200, html.theme-light .text-zinc-300 { color: #3f3f46 !important; }
+    html.theme-light .text-zinc-400, html.theme-light .text-zinc-500 { color: #71717a !important; }
+    html.theme-light .text-yellow-300, html.theme-light .text-yellow-400 { color: #a16207 !important; }
+    html.theme-light .bg-yellow-400 .text-yellow-400, html.theme-light .bg-black .text-yellow-400 { color: #facc15 !important; }
+    html.theme-light .bg-zinc-950 { background-color: #ffffff !important; }
+    html.theme-light .bg-zinc-900, html.theme-light .bg-zinc-900\/90, html.theme-light .bg-zinc-900\/85, html.theme-light .bg-zinc-900\/80, html.theme-light .bg-zinc-900\/75, html.theme-light .bg-zinc-900\/70, html.theme-light .bg-zinc-900\/65, html.theme-light .bg-zinc-900\/50 { background-color: #f4f4f5 !important; }
+    html.theme-light .bg-zinc-800 { background-color: #e4e4e7 !important; }
+    html.theme-light .border-zinc-800, html.theme-light .border-zinc-800\/80, html.theme-light .border-zinc-800\/70, html.theme-light .border-zinc-700 { border-color: #d4d4d8 !important; }
+    html.theme-light .bg-yellow-400.text-black, html.theme-light .bg-yellow-400 { color: #000000 !important; }
+
+    .brand-svg { width: 26px; height: 26px; display: block; }
+    .logo-frame { stroke: #FFFFFF; }
+    .logo-frame-fill { fill: #FFFFFF; }
+    .logo-accent-fill { fill: #FACC15; }
+    .logo-accent-stroke { stroke: #FACC15; }
+    html.theme-light .logo-box { background-color: #ffffff !important; border-color: #18181b !important; box-shadow: 0 2px 8px rgba(0,0,0,0.08) !important; }
+    html.theme-light .logo-frame { stroke: #18181b; }
+    html.theme-light .logo-frame-fill { fill: #18181b; }
+    html.theme-light .logo-accent-fill { fill: #18181b; }
+    html.theme-light .logo-accent-stroke { stroke: #18181b; }
+    .material-badge, html.theme-light .material-badge { background-color: rgba(9, 9, 11, 0.88) !important; color: #FACC15 !important; border-color: rgba(250, 204, 21, 0.35) !important; font-weight: 700; }
+    html.theme-light .bg-black\/75, html.theme-light .bg-black\/85 { color: #ffffff !important; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-yellow-400 selection:text-black">
@@ -197,16 +233,19 @@
       <div class="flex items-center justify-between gap-2 mb-3">
         <!-- Brand Logo & Name -->
         <a href="index.html" class="flex items-center gap-2.5 min-w-0 hover:opacity-90 transition" title="На главную">
-          <div class="w-10 h-10 rounded-xl bg-black border border-yellow-400/50 flex items-center justify-center shrink-0 shadow-[0_0_20px_rgba(250,204,21,0.16)]">
-            <svg class="w-7 h-7" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <rect x="11" y="9" width="42" height="44" rx="4" stroke="#FFFFFF" stroke-width="2.8"/>
-              <path d="M11 19H53" stroke="#FACC15" stroke-width="2.2"/>
-              <path d="M27 19V25L32 29L37 25V19" fill="#FACC15"/>
-              <path d="M23 36L32 31L41 36V45L32 50L23 45V36Z" stroke="#FACC15" stroke-width="2.3" stroke-linejoin="round"/>
-              <path d="M23 36L32 41L41 36" stroke="#FACC15" stroke-width="2.1" stroke-linejoin="round"/>
-              <path d="M32 41V50" stroke="#FACC15" stroke-width="2.1"/>
-              <path d="M15 53H49" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
-            </svg>
+          <div class="logo-box w-10 h-10 rounded-xl bg-black border border-yellow-400/50 flex items-center justify-center shrink-0 shadow-[0_0_20px_rgba(250,204,21,0.16)]">
+            <svg class="brand-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect class="logo-frame" x="12" y="10" width="40" height="36" rx="4" stroke-width="3.2"/>
+  <line class="logo-frame" x1="12" y1="20" x2="52" y2="20" stroke-width="2.4"/>
+  <rect class="logo-accent-fill" x="26" y="15" width="12" height="10" rx="2"/>
+  <path class="logo-accent-fill" d="M28 25L32 30L36 25H28Z"/>
+  <path class="logo-accent-stroke" d="M23 35L32 30.5L41 35V43.5L32 48L23 43.5V35Z" stroke-width="2.4" stroke-linejoin="round"/>
+  <path class="logo-accent-stroke" d="M23 35L32 39.5L41 35M32 39.5V48" stroke-width="2.2" stroke-linejoin="round"/>
+  <path class="logo-frame" d="M10 46H54L56 54H8L10 46Z" stroke-width="2.6" stroke-linejoin="round"/>
+  <rect class="logo-frame-fill" x="16" y="48.5" width="12" height="3" rx="1.2"/>
+  <circle class="logo-frame-fill" cx="37" cy="50" r="1.8"/>
+  <circle class="logo-frame-fill" cx="44" cy="50" r="1.8"/>
+</svg>
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
@@ -220,6 +259,7 @@
         <!-- Right Controls: Language Switcher (ՀԱՅ / РУС) + Instagram Link -->
         <div class="flex items-center gap-1.5 shrink-0">
           <a href="index.html" class="px-2 py-1 rounded-lg bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-800 text-[11px] font-mono text-zinc-300 hover:text-yellow-400 transition shrink-0" data-i18n="backHomeBtn">← Главная</a>
+          <button id="themeToggleBtn" type="button" class="px-2 py-1 rounded-lg bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-800 text-xs transition shrink-0" title="Дневная / Ночная тема">☀️</button>
           <div class="inline-flex rounded-lg bg-zinc-900/90 border border-zinc-800 p-0.5 font-mono text-[11px]" role="group" aria-label="Language switcher">
             <button id="langHyBtn" class="px-2 py-1 rounded-md font-bold transition text-zinc-400 hover:text-white">ՀԱՅ</button>
             <button id="langRuBtn" class="px-2 py-1 rounded-md font-bold transition bg-yellow-400 text-black">РУС</button>
@@ -349,16 +389,19 @@
   <footer class="relative z-10 border-t border-yellow-400/20 glass-footer py-6 px-4 mb-16">
     <div class="max-w-3xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
       <button id="ownerTriggerBtn" type="button" class="group flex items-center gap-3 text-left focus:outline-none" title="BellCraft3D">
-        <div class="w-9 h-9 rounded-lg bg-black border border-yellow-400/40 group-hover:border-yellow-400 flex items-center justify-center transition shrink-0">
-          <svg class="w-6 h-6" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="11" y="9" width="42" height="44" rx="4" stroke="#FFFFFF" stroke-width="2.8"/>
-            <path d="M11 19H53" stroke="#FACC15" stroke-width="2.2"/>
-            <path d="M27 19V25L32 29L37 25V19" fill="#FACC15"/>
-            <path d="M23 36L32 31L41 36V45L32 50L23 45V36Z" stroke="#FACC15" stroke-width="2.3" stroke-linejoin="round"/>
-            <path d="M23 36L32 41L41 36" stroke="#FACC15" stroke-width="2.1" stroke-linejoin="round"/>
-            <path d="M32 41V50" stroke="#FACC15" stroke-width="2.1"/>
-            <path d="M15 53H49" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
-          </svg>
+        <div class="logo-box w-9 h-9 rounded-lg bg-black border border-yellow-400/40 group-hover:border-yellow-400 flex items-center justify-center transition shrink-0">
+          <svg class="brand-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect class="logo-frame" x="12" y="10" width="40" height="36" rx="4" stroke-width="3.2"/>
+  <line class="logo-frame" x1="12" y1="20" x2="52" y2="20" stroke-width="2.4"/>
+  <rect class="logo-accent-fill" x="26" y="15" width="12" height="10" rx="2"/>
+  <path class="logo-accent-fill" d="M28 25L32 30L36 25H28Z"/>
+  <path class="logo-accent-stroke" d="M23 35L32 30.5L41 35V43.5L32 48L23 43.5V35Z" stroke-width="2.4" stroke-linejoin="round"/>
+  <path class="logo-accent-stroke" d="M23 35L32 39.5L41 35M32 39.5V48" stroke-width="2.2" stroke-linejoin="round"/>
+  <path class="logo-frame" d="M10 46H54L56 54H8L10 46Z" stroke-width="2.6" stroke-linejoin="round"/>
+  <rect class="logo-frame-fill" x="16" y="48.5" width="12" height="3" rx="1.2"/>
+  <circle class="logo-frame-fill" cx="37" cy="50" r="1.8"/>
+  <circle class="logo-frame-fill" cx="44" cy="50" r="1.8"/>
+</svg>
         </div>
         <div>
           <div class="flex items-center gap-1.5">
@@ -1945,7 +1988,7 @@
               <span class="absolute top-2.5 left-2.5 pointer-events-none font-mono text-[10px] font-bold tracking-wider uppercase text-black bg-yellow-400 px-2 py-0.5 rounded shadow">
                 ${p.sku}
               </span>
-              <span class="absolute top-2.5 right-2.5 pointer-events-none font-mono text-[10px] font-medium text-zinc-200 bg-black/75 backdrop-blur-sm border border-white/10 px-2 py-0.5 rounded">
+              <span class="material-badge absolute top-2.5 right-2.5 pointer-events-none font-mono text-[10px] font-medium text-zinc-200 bg-black/75 backdrop-blur-sm border border-white/10 px-2 py-0.5 rounded">
                 ${p.material}
               </span>
               ${adminControls}
@@ -3665,7 +3708,7 @@
         const rotY = idleAngle + currentScroll * Math.PI * 2.2;
         const tiltX = 0.52 + Math.sin(currentScroll * Math.PI) * 0.16;
 
-        ctx.strokeStyle = 'rgba(250, 204, 21, 0.08)';
+        ctx.strokeStyle = currentTheme === 'light' ? 'rgba(161, 98, 7, 0.12)' : 'rgba(250, 204, 21, 0.08)';
         ctx.lineWidth = 1;
         const bedSize = 1.45;
         const gridSteps = 6;
@@ -3690,9 +3733,9 @@
           const yLayer = yBottom - frac * gearHeight;
           const isTopActive = (l === activeLayers - 1);
 
-          ctx.strokeStyle = isTopActive
-            ? 'rgba(250, 204, 21, 0.55)'
-            : `rgba(255, 255, 255, ${0.12 + frac * 0.14})`;
+          ctx.strokeStyle = currentTheme === 'light'
+            ? (isTopActive ? 'rgba(161, 98, 7, 0.65)' : `rgba(24, 24, 27, ${0.12 + frac * 0.14})`)
+            : (isTopActive ? 'rgba(250, 204, 21, 0.55)' : `rgba(255, 255, 255, ${0.12 + frac * 0.14})`);
           ctx.lineWidth = isTopActive ? 1.8 : 1.0;
 
           ctx.beginPath();
@@ -3751,6 +3794,20 @@
     // =========================================================
     // 11. INITIALIZE APP
     // =========================================================
+
+    let currentTheme = localStorage.getItem('bellcraft3d_theme') || 'dark';
+    function applyTheme(theme) {
+      currentTheme = theme === 'light' ? 'light' : 'dark';
+      localStorage.setItem('bellcraft3d_theme', currentTheme);
+      document.documentElement.classList.toggle('theme-light', currentTheme === 'light');
+      const btn = document.getElementById('themeToggleBtn');
+      if (btn) btn.textContent = currentTheme === 'light' ? '🌙' : '☀️';
+    }
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      applyTheme(currentTheme === 'light' ? 'dark' : 'light');
+    });
+    applyTheme(currentTheme);
+
     initBotBridge();
     initHorizontalStrips();
     updateBrandLinks();
