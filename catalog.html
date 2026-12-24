@@ -2158,15 +2158,23 @@
       if (!myIds.length) return;
       try {
         const { data, error } = await sb.rpc('get_my_order_statuses', { order_ids: myIds });
-        if (!error && Array.isArray(data) && data.length > 0) {
+        if (!error && Array.isArray(data)) {
           const byId = new Map(data.map(r => [String(r.id), r]));
-          let changed = false;
-          orders = orders.map(o => {
-            const upd = byId.get(String(o.id));
-            if (!upd) return o;
-            byId.delete(String(o.id));
-            if (o.status !== upd.status) changed = true;
-            return {
+          const myIdSet = new Set(myIds.map(String));
+          const aliveOrders = [];
+          const aliveIds = [];
+
+          for (const o of orders) {
+            const oid = String(o.id);
+            const upd = byId.get(oid);
+            if (!upd) {
+              // Remove client's order if it was deleted in Supabase
+              if (myIdSet.has(oid)) continue;
+              aliveOrders.push(o);
+              continue;
+            }
+            byId.delete(oid);
+            aliveOrders.push({
               ...o,
               status: upd.status || o.status,
               date: upd.date || o.date,
@@ -2174,12 +2182,15 @@
               title: upd.title || o.title,
               amount: upd.amount || o.amount,
               channel: upd.channel || o.channel
-            };
-          });
-          // Add any known IDs not yet in localStorage
+            });
+            aliveIds.push(oid);
+          }
+
+          // Add any surviving IDs missing from localStorage
           for (const upd of byId.values()) {
-            orders.push({
-              id: String(upd.id),
+            const oid = String(upd.id);
+            aliveOrders.push({
+              id: oid,
               date: upd.date || '',
               sku: upd.sku || '',
               title: upd.title || '',
@@ -2195,11 +2206,12 @@
               status: upd.status || 'Новый',
               messageText: ''
             });
-            changed = true;
+            aliveIds.push(oid);
           }
-          if (changed) {
-            localStorage.setItem('bellcraft3d_orders_v4', JSON.stringify(orders));
-          }
+
+          orders = aliveOrders;
+          localStorage.setItem('bellcraft3d_orders_v4', JSON.stringify(orders));
+          localStorage.setItem('bellcraft3d_my_order_ids_v1', JSON.stringify(aliveIds));
           updateMyOrdersBadge();
         }
       } catch {}
