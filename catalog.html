@@ -2083,17 +2083,21 @@
     async function sbInsertOrder(o) {
       if (!sb) return;
       const row = orderToRow(o);
-      let { error } = await sb.from('orders').upsert(row, { onConflict: 'id' });
+      let { error } = await sb.from('orders').insert(row);
       if (error) {
         const msg = String(error.message || '');
         if (msg.includes('customer_name')) delete row.customer_name;
         if (msg.includes('photo_url')) delete row.photo_url;
         if (msg.includes('customer_name') || msg.includes('photo_url')) {
-          const retry = await sb.from('orders').upsert(row, { onConflict: 'id' });
-          if (retry.error) console.warn('Order insert error:', retry.error);
+          const retry = await sb.from('orders').insert(row);
+          if (retry.error) {
+            console.warn('Order insert error:', retry.error);
+            showToast('Ошибка отправки заказа: ' + retry.error.message);
+          }
           return;
         }
         console.warn('Order insert error:', error);
+        showToast('Ошибка отправки заказа: ' + error.message);
       }
     }
 
