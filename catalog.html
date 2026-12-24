@@ -2133,13 +2133,76 @@
 
     async function sbFetchOrders() {
       if (!sb) return;
-      const { data, error } = await sb.from('orders').select('*').order('created_at', { ascending: false });
-      if (!error && Array.isArray(data)) {
-        orders = data.map(rowToOrder);
-        localStorage.setItem('bellcraft3d_orders_v4', JSON.stringify(orders));
-        updateAdminOrdersBadge();
-        updateMyOrdersBadge();
+      // 1. Owner (authenticated): full orders list
+      let hasSession = false;
+      try {
+        if (sb.auth && typeof sb.auth.getSession === 'function') {
+          const { data: sessionData } = await sb.auth.getSession();
+          hasSession = !!(sessionData && sessionData.session);
+        }
+      } catch {}
+
+      if (hasSession) {
+        const { data, error } = await sb.from('orders').select('*').order('created_at', { ascending: false });
+        if (!error && Array.isArray(data)) {
+          orders = data.map(rowToOrder);
+          localStorage.setItem('bellcraft3d_orders_v4', JSON.stringify(orders));
+          updateAdminOrdersBadge();
+          updateMyOrdersBadge();
+        }
+        return;
       }
+
+      // 2. Customer (anon): fetch ONLY live status fields for their own order IDs via safe RPC
+      const myIds = getMyOrderIds().slice(0, 50);
+      if (!myIds.length) return;
+      try {
+        const { data, error } = await sb.rpc('get_my_order_statuses', { order_ids: myIds });
+        if (!error && Array.isArray(data) && data.length > 0) {
+          const byId = new Map(data.map(r => [String(r.id), r]));
+          let changed = false;
+          orders = orders.map(o => {
+            const upd = byId.get(String(o.id));
+            if (!upd) return o;
+            byId.delete(String(o.id));
+            if (o.status !== upd.status) changed = true;
+            return {
+              ...o,
+              status: upd.status || o.status,
+              date: upd.date || o.date,
+              sku: upd.sku || o.sku,
+              title: upd.title || o.title,
+              amount: upd.amount || o.amount,
+              channel: upd.channel || o.channel
+            };
+          });
+          // Add any known IDs not yet in localStorage
+          for (const upd of byId.values()) {
+            orders.push({
+              id: String(upd.id),
+              date: upd.date || '',
+              sku: upd.sku || '',
+              title: upd.title || '',
+              items: [],
+              qty: 1,
+              subtotal: 0,
+              deliveryCode: 'pickup',
+              amount: upd.amount || '',
+              customerName: '',
+              photoUrl: '',
+              phone: '—',
+              channel: upd.channel || '',
+              status: upd.status || 'Новый',
+              messageText: ''
+            });
+            changed = true;
+          }
+          if (changed) {
+            localStorage.setItem('bellcraft3d_orders_v4', JSON.stringify(orders));
+          }
+          updateMyOrdersBadge();
+        }
+      } catch {}
     }
 
     async function syncFromSupabase() {
