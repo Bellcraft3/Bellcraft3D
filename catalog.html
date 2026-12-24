@@ -612,7 +612,7 @@
   </footer>
 
   <!-- Hidden File Input for Owner Photo Uploads -->
-  <input type="file" id="photoUploadInput" accept="image/*" class="hidden" />
+  <input type="file" id="photoUploadInput" accept="image/*" multiple class="hidden" />
 
   <!-- Image Lightbox Modal -->
   <div id="lightboxModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-4">
@@ -632,7 +632,13 @@
           </button>
         </div>
       </div>
-      <div id="lbImageContainer" class="aspect-[4/3] w-full bg-[#18181b] flex items-center justify-center overflow-hidden"></div>
+      <div class="relative aspect-[4/3] w-full bg-[#18181b] flex items-center justify-center overflow-hidden">
+        <div id="lbImageContainer" class="w-full h-full flex items-center justify-center"></div>
+        <button id="lbPrevPhotoBtn" type="button" class="hidden absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/70 hover:bg-yellow-400 text-white hover:text-black border border-white/15 flex items-center justify-center text-lg font-bold transition" aria-label="Предыдущее фото">‹</button>
+        <button id="lbNextPhotoBtn" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/70 hover:bg-yellow-400 text-white hover:text-black border border-white/15 flex items-center justify-center text-lg font-bold transition" aria-label="Следующее фото">›</button>
+        <span id="lbPhotoCounter" class="hidden absolute bottom-2.5 right-2.5 font-mono text-[10px] font-bold text-white bg-black/75 border border-white/15 px-2 py-0.5 rounded-full">1 / 1</span>
+      </div>
+      <div id="lbThumbsStrip" class="hidden flex items-center gap-2 px-4 py-2.5 bg-zinc-950 border-t border-zinc-800/80 overflow-x-auto no-scrollbar"></div>
       <div class="p-4 flex items-center justify-between gap-3">
         <div class="min-w-0">
           <h3 id="lbTitle" class="text-sm font-bold text-white leading-snug"></h3>
@@ -812,7 +818,7 @@
     </div>
   </div>
 
-  <!-- Owner Login Modal -->
+  <!-- Owner Login Modal (Supabase Auth) -->
   <div id="ownerLoginModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-4">
     <div class="w-full max-w-xs bg-zinc-950 border border-yellow-400/40 rounded-2xl p-5 shadow-2xl">
       <div class="flex items-center justify-between mb-3">
@@ -824,14 +830,18 @@
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
-      <p class="text-xs text-zinc-400 mb-3">Введите PIN-код для управления каталогом и заказами BellCraft3D.</p>
-      <input id="ownerPinInput" type="password" inputmode="numeric" maxlength="12" placeholder="PIN-код"
-             class="w-full bg-zinc-900 border border-zinc-800 focus:border-yellow-400 rounded-xl px-3.5 py-2.5 text-center font-mono text-base tracking-[0.3em] text-white outline-none mb-2" />
-      <p id="ownerLoginError" class="hidden text-[11px] text-red-400 mb-2 text-center">Неверный PIN-код</p>
+      <p class="text-xs text-zinc-400 mb-3">Войдите через ваш защищённый аккаунт Supabase для управления каталогом и заказами.</p>
+      <div class="space-y-2 mb-2">
+        <input id="ownerEmailInput" type="email" autocomplete="username" placeholder="Email владельца"
+               class="w-full bg-zinc-900 border border-zinc-800 focus:border-yellow-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none" />
+        <input id="ownerPasswordInput" type="password" autocomplete="current-password" placeholder="Пароль"
+               class="w-full bg-zinc-900 border border-zinc-800 focus:border-yellow-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none" />
+      </div>
+      <p id="ownerLoginError" class="hidden text-[11px] text-red-400 mb-2 text-center">Неверный email или пароль</p>
       <button id="confirmOwnerLoginBtn" class="w-full py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-black font-bold text-sm transition">
         Войти
       </button>
-      <p class="text-[10px] font-mono text-zinc-600 text-center mt-2.5">PIN по умолчанию: 2026</p>
+      <p class="text-[10px] font-mono text-zinc-500 text-center mt-2.5">Защита: Supabase Auth · RLS</p>
     </div>
   </div>
 
@@ -924,17 +934,17 @@
           <input id="editDiscountInput" type="number" min="0" max="90" placeholder="0" class="w-20 bg-zinc-950 border border-zinc-800 focus:border-yellow-400 rounded-lg px-2.5 py-1.5 text-center font-mono text-xs text-white outline-none shrink-0" />
         </div>
 
-        <div class="flex items-center justify-between bg-zinc-900 border border-zinc-800 rounded-xl p-3">
-          <div class="flex items-center gap-2.5">
-            <div id="editPhotoPreview" class="w-11 h-11 rounded-lg bg-zinc-950 border border-zinc-800 flex items-center justify-center overflow-hidden text-zinc-500 text-[10px] font-mono">НЕТ</div>
+        <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
             <div>
-              <div class="text-xs font-medium text-white">Фото детали</div>
-              <div class="text-[10px] text-zinc-500">Загрузить из галереи</div>
+              <div class="text-xs font-medium text-white">Фотографии детали <span id="editPhotosCount" class="font-mono text-[10px] text-yellow-400">(0/6)</span></div>
+              <div class="text-[10px] text-zinc-500">Можно выбрать сразу несколько фото (до 6 шт.)</div>
             </div>
+            <button type="button" id="editPickPhotoBtn" class="shrink-0 px-3 py-1.5 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-xs font-bold text-black transition">
+              + Добавить фото
+            </button>
           </div>
-          <button type="button" id="editPickPhotoBtn" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-yellow-400 text-xs font-medium text-white hover:text-black transition">
-            Выбрать фото
-          </button>
+          <div id="editPhotoPreview" class="flex items-center gap-2 overflow-x-auto no-scrollbar min-h-[56px]"></div>
         </div>
       </div>
 
@@ -1119,10 +1129,6 @@
         <div>
           <label class="block text-xs font-mono text-zinc-400 mb-1">Телефон для звонков</label>
           <input id="phoneInput" type="tel" placeholder="+374 XX XXX XXX" class="w-full bg-zinc-900 border border-zinc-800 focus:border-yellow-400 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white outline-none" />
-        </div>
-        <div>
-          <label class="block text-xs font-mono text-zinc-400 mb-1">PIN-код входа владельца</label>
-          <input id="newPinInput" type="text" inputmode="numeric" maxlength="12" placeholder="2026" class="w-full bg-zinc-900 border border-zinc-800 focus:border-yellow-400 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white outline-none" />
         </div>
         <div class="pt-2.5 border-t border-zinc-800 space-y-2.5">
           <div class="flex items-center justify-between">
@@ -1423,8 +1429,7 @@
       telegram: '',
       instagram: 'bell_craft_3d',
       phone: '+374 93 000 000',
-      webhookUrl: '',
-      adminPin: '2026'
+      webhookUrl: ''
     };
 
     const I18N = {
@@ -1906,7 +1911,14 @@
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
       : null;
 
+    function getProductPhotos(p) {
+      if (p && Array.isArray(p.photos) && p.photos.length) return p.photos.filter(Boolean);
+      if (p && p.photo) return [p.photo];
+      return [];
+    }
+
     function productToRow(p) {
+      const photosList = getProductPhotos(p);
       return {
         id: Number(p.id),
         sku: p.sku || '',
@@ -1919,11 +1931,15 @@
         oem: p.oem || '',
         price: Number(p.price) || 0,
         description: p.desc || '',
-        photo: p.photo || null
+        photo: photosList[0] || null,
+        photos: photosList
       };
     }
 
     function rowToProduct(r) {
+      const photosList = Array.isArray(r.photos) && r.photos.length
+        ? r.photos.filter(Boolean)
+        : (r.photo ? [r.photo] : []);
       return {
         id: Number(r.id),
         sku: r.sku || '',
@@ -1936,7 +1952,8 @@
         oem: r.oem || '',
         price: Number(r.price) || 0,
         desc: r.description || '',
-        photo: r.photo || null
+        photo: photosList[0] || null,
+        photos: photosList
       };
     }
 
@@ -1986,7 +2003,15 @@
 
     async function sbUpsertProduct(p) {
       if (!sb) return;
-      const { error } = await sb.from('products').upsert(productToRow(p), { onConflict: 'id' });
+      const row = productToRow(p);
+      let { error } = await sb.from('products').upsert(row, { onConflict: 'id' });
+      if (error && String(error.message || '').includes('photos')) {
+        delete row.photos;
+        const retry = await sb.from('products').upsert(row, { onConflict: 'id' });
+        if (retry.error) showToast('Ошибка базы: ' + retry.error.message);
+        else showToast('Добавьте колонку photos в Supabase (SQL) для нескольких фото');
+        return;
+      }
       if (error) showToast('Ошибка базы: ' + error.message);
     }
 
@@ -2152,11 +2177,12 @@
     async function sbSavePromoConfig() {
       if (!sb) return;
       try {
-        await sb.from('site_content').upsert({
+        const { error } = await sb.from('site_content').upsert({
           key: 'catalog_promo',
           ru: JSON.stringify(promoConfig),
           hy: ''
         }, { onConflict: 'key' });
+        if (error) showToast('Ошибка сохранения акции: ' + error.message);
       } catch (e) { console.warn('Promo save error:', e); }
     }
 
@@ -2237,8 +2263,9 @@
 
     let activePhotoUploadId = null;
     let activeEditorProductId = null;
-    let editorTempPhoto = null;
+    let editorTempPhotos = [];
     let activeLightboxProduct = null;
+    let activeLightboxPhotoIdx = 0;
     let selectedOrderStatusFilter = 'Все';
 
     function loadSettings() {
@@ -2548,14 +2575,18 @@
       if (isAdmin) {
         adminBar.classList.remove('hidden');
         mainHeader.style.top = adminBar.offsetHeight + 'px';
-        lockIcon.classList.remove('text-yellow-400/60');
-        lockIcon.classList.add('text-yellow-400');
+        if (lockIcon) {
+          lockIcon.classList.remove('text-yellow-400/60');
+          lockIcon.classList.add('text-yellow-400');
+        }
         setTimeout(refreshAllScrollFades, 30);
       } else {
         adminBar.classList.add('hidden');
         mainHeader.style.top = '0px';
-        lockIcon.classList.add('text-yellow-400/60');
-        lockIcon.classList.remove('text-yellow-400');
+        if (lockIcon) {
+          lockIcon.classList.add('text-yellow-400/60');
+          lockIcon.classList.remove('text-yellow-400');
+        }
       }
       renderCatalog();
     }
@@ -2740,6 +2771,7 @@
               <span class="material-badge absolute top-2.5 right-2.5 pointer-events-none font-mono text-[10px] font-medium text-zinc-200 bg-black/75 backdrop-blur-sm border border-white/10 px-2 py-0.5 rounded">
                 ${p.material}
               </span>
+              ${getProductPhotos(p).length > 1 ? `<span class="absolute bottom-2 left-2 pointer-events-none font-mono text-[10px] font-bold text-white bg-black/75 backdrop-blur-sm border border-white/15 px-2 py-0.5 rounded-full">📷 ${getProductPhotos(p).length}</span>` : ''}
               ${adminControls}
             </div>
 
@@ -2861,14 +2893,63 @@
     // =========================================================
     // 5. LIGHTBOX
     // =========================================================
+    function renderLightboxPhoto() {
+      if (!activeLightboxProduct) return;
+      const photos = getProductPhotos(activeLightboxProduct);
+      const container = document.getElementById('lbImageContainer');
+      const prevBtn = document.getElementById('lbPrevPhotoBtn');
+      const nextBtn = document.getElementById('lbNextPhotoBtn');
+      const counter = document.getElementById('lbPhotoCounter');
+      const thumbs = document.getElementById('lbThumbsStrip');
+
+      if (photos.length === 0) {
+        container.innerHTML = getProductVisualHTML(activeLightboxProduct);
+        prevBtn.classList.add('hidden');
+        nextBtn.classList.add('hidden');
+        counter.classList.add('hidden');
+        thumbs.classList.add('hidden');
+        return;
+      }
+
+      if (activeLightboxPhotoIdx < 0) activeLightboxPhotoIdx = photos.length - 1;
+      if (activeLightboxPhotoIdx >= photos.length) activeLightboxPhotoIdx = 0;
+
+      container.innerHTML = `<img src="${photos[activeLightboxPhotoIdx]}" alt="${getProductTitle(activeLightboxProduct)}" class="w-full h-full object-contain bg-[#18181b]" />`;
+
+      if (photos.length > 1) {
+        prevBtn.classList.remove('hidden');
+        nextBtn.classList.remove('hidden');
+        counter.textContent = `${activeLightboxPhotoIdx + 1} / ${photos.length}`;
+        counter.classList.remove('hidden');
+        thumbs.classList.remove('hidden');
+        thumbs.innerHTML = photos.map((src, idx) => `
+          <button type="button" data-lb-thumb="${idx}" class="w-12 h-12 rounded-lg overflow-hidden border-2 shrink-0 transition ${idx === activeLightboxPhotoIdx ? 'border-yellow-400 scale-105' : 'border-zinc-800 opacity-65 hover:opacity-100'}">
+            <img src="${src}" alt="" class="w-full h-full object-cover" />
+          </button>
+        `).join('');
+        thumbs.querySelectorAll('[data-lb-thumb]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeLightboxPhotoIdx = Number(btn.dataset.lbThumb);
+            renderLightboxPhoto();
+          });
+        });
+      } else {
+        prevBtn.classList.add('hidden');
+        nextBtn.classList.add('hidden');
+        counter.classList.add('hidden');
+        thumbs.classList.add('hidden');
+      }
+    }
+
     function openLightbox(product) {
       activeLightboxProduct = product;
+      activeLightboxPhotoIdx = 0;
       document.getElementById('lbSku').textContent = product.sku;
       document.getElementById('lbMat').textContent = product.material;
       document.getElementById('lbTitle').textContent = getProductTitle(product);
       document.getElementById('lbCar').textContent = `${product.car}${product.oem ? ' · OEM: ' + product.oem : ''}`;
       document.getElementById('lbDesc').textContent = product.desc || '';
-      document.getElementById('lbImageContainer').innerHTML = getProductVisualHTML(product);
+      renderLightboxPhoto();
       document.getElementById('lightboxModal').classList.remove('hidden');
     }
 
@@ -3226,7 +3307,7 @@
     // =========================================================
     function openProductEditor(product = null) {
       activeEditorProductId = product ? product.id : null;
-      editorTempPhoto = product ? product.photo : null;
+      editorTempPhotos = product ? [...getProductPhotos(product)] : [];
 
       document.getElementById('editorModalTitle').textContent = product ? `Редактировать ${product.sku}` : 'Новая деталь в каталог';
       document.getElementById('editSkuInput').value = product ? product.sku : `BC-${String(products.length + 1).padStart(3, '0')}`;
@@ -3400,16 +3481,38 @@
     function closeProductEditor() {
       document.getElementById('productEditorModal').classList.add('hidden');
       activeEditorProductId = null;
-      editorTempPhoto = null;
+      editorTempPhotos = [];
     }
 
     function updateEditorPhotoPreview() {
       const box = document.getElementById('editPhotoPreview');
-      if (editorTempPhoto) {
-        box.innerHTML = `<img src="${editorTempPhoto}" class="w-full h-full object-cover" />`;
-      } else {
-        box.innerHTML = 'НЕТ';
+      const cnt = document.getElementById('editPhotosCount');
+      if (cnt) cnt.textContent = `(${editorTempPhotos.length}/6)`;
+      if (!editorTempPhotos.length) {
+        box.innerHTML = '<div class="w-full py-3 rounded-lg bg-zinc-950 border border-dashed border-zinc-800 text-center text-[11px] text-zinc-500">Пока нет фото — нажмите «+ Добавить фото»</div>';
+        return;
       }
+      box.innerHTML = editorTempPhotos.map((src, idx) => `
+        <div class="relative w-14 h-14 rounded-lg bg-zinc-950 border ${idx === 0 ? 'border-yellow-400' : 'border-zinc-700'} overflow-hidden shrink-0 group">
+          <img src="${src}" class="w-full h-full object-cover" />
+          ${idx === 0 ? '<span class="absolute bottom-0 inset-x-0 bg-yellow-400 text-black text-[8px] font-bold text-center leading-tight">ГЛАВНОЕ</span>' : `<button type="button" data-main-photo="${idx}" title="Сделать главным" class="absolute bottom-0.5 left-0.5 w-4 h-4 rounded bg-black/80 text-yellow-400 text-[9px] flex items-center justify-center">★</button>`}
+          <button type="button" data-del-photo="${idx}" title="Удалить фото" class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-red-600/90 text-white text-[9px] font-bold flex items-center justify-center">✕</button>
+        </div>
+      `).join('');
+      box.querySelectorAll('[data-del-photo]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          editorTempPhotos.splice(Number(btn.dataset.delPhoto), 1);
+          updateEditorPhotoPreview();
+        });
+      });
+      box.querySelectorAll('[data-main-photo]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.mainPhoto);
+          const [picked] = editorTempPhotos.splice(i, 1);
+          if (picked) editorTempPhotos.unshift(picked);
+          updateEditorPhotoPreview();
+        });
+      });
     }
 
     function updateAdminOrdersBadge() {
@@ -4273,6 +4376,14 @@
     document.getElementById('lbShareBtn').addEventListener('click', () => {
       if (activeLightboxProduct) shareProduct(activeLightboxProduct);
     });
+    document.getElementById('lbPrevPhotoBtn').addEventListener('click', () => {
+      activeLightboxPhotoIdx -= 1;
+      renderLightboxPhoto();
+    });
+    document.getElementById('lbNextPhotoBtn').addEventListener('click', () => {
+      activeLightboxPhotoIdx += 1;
+      renderLightboxPhoto();
+    });
     document.getElementById('closeLightboxBtn').addEventListener('click', closeLightbox);
     document.getElementById('lightboxModal').addEventListener('click', (e) => {
       if (e.target.id === 'lightboxModal') closeLightbox();
@@ -4285,16 +4396,22 @@
       }
     });
 
-    // Owner Login (hidden: 5 quick taps on footer logo OR ?admin=1)
+    // Owner Login (hidden: 5 quick taps on footer logo OR ?admin=1) — Supabase Auth
     function openOwnerLoginModal() {
       if (isAdmin) {
         openOrdersModal();
         return;
       }
-      document.getElementById('ownerPinInput').value = '';
+      document.getElementById('ownerPasswordInput').value = '';
+      const savedEmail = localStorage.getItem('bellcraft3d_owner_email') || '';
+      const emailEl = document.getElementById('ownerEmailInput');
+      if (savedEmail && !emailEl.value) emailEl.value = savedEmail;
       document.getElementById('ownerLoginError').classList.add('hidden');
       document.getElementById('ownerLoginModal').classList.remove('hidden');
-      setTimeout(() => document.getElementById('ownerPinInput').focus(), 80);
+      setTimeout(() => {
+        if (!emailEl.value) emailEl.focus();
+        else document.getElementById('ownerPasswordInput').focus();
+      }, 80);
     }
 
     let ownerTapCount = 0;
@@ -4314,32 +4431,57 @@
       }
     });
 
-    if (new URLSearchParams(window.location.search).get('admin') === '1') {
-      setTimeout(() => openOwnerLoginModal(), 350);
-    }
-
     document.getElementById('closeOwnerLoginBtn').addEventListener('click', () => {
       document.getElementById('ownerLoginModal').classList.add('hidden');
     });
 
-    function verifyOwnerPin() {
-      const entered = document.getElementById('ownerPinInput').value.trim();
-      const validPin = String(settings.adminPin || '2026');
-      if (entered === validPin) {
+    async function verifyOwnerLogin() {
+      if (!sb) {
+        showToast('Нет подключения к Supabase');
+        return;
+      }
+      const email = document.getElementById('ownerEmailInput').value.trim();
+      const password = document.getElementById('ownerPasswordInput').value;
+      const errEl = document.getElementById('ownerLoginError');
+      const btn = document.getElementById('confirmOwnerLoginBtn');
+      if (!email || !password) {
+        errEl.textContent = 'Введите email и пароль';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      errEl.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'Вход...';
+      try {
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) {
+          errEl.textContent = 'Неверный email или пароль';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        localStorage.setItem('bellcraft3d_owner_email', email);
         document.getElementById('ownerLoginModal').classList.add('hidden');
         setAdminMode(true);
+        await sbFetchOrders();
         showToast('Режим владельца включён');
-      } else {
-        document.getElementById('ownerLoginError').classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Войти';
       }
     }
 
-    document.getElementById('confirmOwnerLoginBtn').addEventListener('click', verifyOwnerPin);
-    document.getElementById('ownerPinInput').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') verifyOwnerPin();
+    document.getElementById('confirmOwnerLoginBtn').addEventListener('click', verifyOwnerLogin);
+    document.getElementById('ownerPasswordInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') verifyOwnerLogin();
+    });
+    document.getElementById('ownerEmailInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('ownerPasswordInput').focus();
     });
 
-    document.getElementById('adminLogoutBtn').addEventListener('click', () => {
+    document.getElementById('adminLogoutBtn').addEventListener('click', async () => {
+      if (sb) {
+        try { await sb.auth.signOut(); } catch {}
+      }
       setAdminMode(false);
       showToast('Вы вышли из режима владельца');
     });
@@ -4531,41 +4673,54 @@
       document.getElementById('photoUploadInput').click();
     });
 
-    document.getElementById('photoUploadInput').addEventListener('change', (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file || !activePhotoUploadId) return;
-
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const img = new Image();
-        img.onload = () => {
-          const maxW = 640;
-          const scale = Math.min(1, maxW / img.width);
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
-          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-          const compressed = canvas.toDataURL('image/jpeg', 0.8);
-
-          if (activePhotoUploadId === 'EDITOR') {
-            editorTempPhoto = compressed;
-            updateEditorPhotoPreview();
-          } else {
-            const idx = products.findIndex(x => x.id === activePhotoUploadId);
-            if (idx !== -1) {
-              products[idx].photo = compressed;
-              saveProducts();
-              sbUpsertProduct(products[idx]);
-              renderCatalog();
-              showToast('Фото детали обновлено');
-            }
-          }
-          activePhotoUploadId = null;
-          e.target.value = '';
+    function compressImageFile(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxW = 640;
+            const scale = Math.min(1, maxW / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.78));
+          };
+          img.src = ev.target.result;
         };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById('photoUploadInput').addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      const targetId = activePhotoUploadId;
+      activePhotoUploadId = null;
+      e.target.value = '';
+      if (!files.length || !targetId) return;
+
+      const compressedList = [];
+      for (const file of files.slice(0, 6)) {
+        compressedList.push(await compressImageFile(file));
+      }
+
+      if (targetId === 'EDITOR') {
+        editorTempPhotos = [...editorTempPhotos, ...compressedList].slice(0, 6);
+        updateEditorPhotoPreview();
+        showToast(`Добавлено фото: ${compressedList.length}`);
+      } else {
+        const idx = products.findIndex(x => x.id === targetId);
+        if (idx !== -1) {
+          const merged = [...getProductPhotos(products[idx]), ...compressedList].slice(0, 6);
+          products[idx].photos = merged;
+          products[idx].photo = merged[0] || null;
+          saveProducts();
+          sbUpsertProduct(products[idx]);
+          renderCatalog();
+          showToast(`Сохранено фото: ${merged.length} шт.`);
+        }
+      }
     });
 
     document.getElementById('saveProductBtn').addEventListener('click', () => {
@@ -4587,7 +4742,7 @@
       if (activeEditorProductId) {
         const idx = products.findIndex(x => x.id === activeEditorProductId);
         if (idx !== -1) {
-          products[idx] = { ...products[idx], sku, price, title, titleHy, car, category, material, oem, desc, photo: editorTempPhoto };
+          products[idx] = { ...products[idx], sku, price, title, titleHy, car, category, material, oem, desc, photo: editorTempPhotos[0] || null, photos: [...editorTempPhotos] };
           sbUpsertProduct(products[idx]);
         }
         showToast('Деталь обновлена для всех');
@@ -4604,7 +4759,8 @@
           oem,
           price,
           desc,
-          photo: editorTempPhoto
+          photo: editorTempPhotos[0] || null,
+          photos: [...editorTempPhotos]
         };
         products.unshift(newProd);
         sbUpsertProduct(newProd);
@@ -4700,7 +4856,6 @@
       document.getElementById('igInput').value = settings.instagram;
       document.getElementById('tgInput').value = settings.telegram;
       document.getElementById('phoneInput').value = settings.phone;
-      document.getElementById('newPinInput').value = settings.adminPin || '2026';
       document.getElementById('webhookInput').value = settings.webhookUrl || '';
       document.getElementById('promoEnabledInput').checked = !!promoConfig.enabled;
       document.getElementById('promoIconInput').value = promoConfig.icon || '🎄';
@@ -4732,7 +4887,6 @@
       settings.instagram = document.getElementById('igInput').value.trim().replace(/^@/, '') || 'bell_craft_3d';
       settings.telegram = document.getElementById('tgInput').value.trim().replace(/^@/, '');
       settings.phone = document.getElementById('phoneInput').value.trim();
-      settings.adminPin = document.getElementById('newPinInput').value.trim() || '2026';
       settings.webhookUrl = document.getElementById('webhookInput').value.trim();
       saveSettings();
 
@@ -5220,9 +5374,21 @@ ${note ? 'Комментарий: ' + note + '\n' : ''}Ориентир: ${forma
       openCalcModal();
     }
 
-    if (new URLSearchParams(window.location.search).get('admin') === '1') {
-      document.getElementById('ownerLoginModal').classList.remove('hidden');
-    }
+    (async () => {
+      if (sb && sb.auth) {
+        try {
+          const { data } = await sb.auth.getSession();
+          if (data && data.session) {
+            setAdminMode(true);
+            await sbFetchOrders();
+            return;
+          }
+        } catch {}
+      }
+      if (new URLSearchParams(window.location.search).get('admin') === '1') {
+        openOwnerLoginModal();
+      }
+    })();
   </script>
 </body>
 </html>
