@@ -1450,8 +1450,8 @@
   </div>
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
-    <div id="toastText" class="bg-yellow-400 text-black font-bold text-xs px-4 py-2.5 rounded-full shadow-xl whitespace-nowrap"></div>
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-[120] pointer-events-none opacity-0 transition-opacity duration-200 max-w-[92vw]">
+    <div id="toastText" class="bg-yellow-400 text-black font-bold text-xs px-4 py-2.5 rounded-2xl shadow-xl text-center leading-snug break-words"></div>
   </div>
 
   <script>
@@ -2007,24 +2007,35 @@
       };
     }
 
+    function clampStr(v, maxLen) {
+      const s = String(v ?? '');
+      return s.length > maxLen ? s.slice(0, maxLen) : s;
+    }
+
+    function sanitizeOrderPhotoUrl(url) {
+      const s = String(url ?? '').trim();
+      if (!s) return '';
+      return s.startsWith(SUPABASE_URL + '/') ? s : '';
+    }
+
     function orderToRow(o) {
       return {
         id: String(o.id),
-        date: o.date || '',
-        lang: o.lang || 'ru',
-        sku: o.sku || '',
-        title: o.title || '',
+        date: clampStr(o.date || '', 64),
+        lang: clampStr(o.lang || 'ru', 8),
+        sku: clampStr(o.sku || '', 290),
+        title: clampStr(o.title || '', 290),
         items: Array.isArray(o.items) ? o.items : [],
         qty: Number(o.qty) || 1,
         subtotal: Number(o.subtotal) || 0,
-        delivery_code: o.deliveryCode || 'pickup',
-        amount: o.amount || '',
-        customer_name: o.customerName || '',
-        photo_url: o.photoUrl || '',
-        phone: o.phone || '—',
-        channel: o.channel || '',
-        status: o.status || 'Новый',
-        message_text: o.messageText || '',
+        delivery_code: clampStr(o.deliveryCode || 'pickup', 40),
+        amount: clampStr(o.amount || '', 100),
+        customer_name: clampStr(o.customerName || '', 115),
+        photo_url: sanitizeOrderPhotoUrl(o.photoUrl),
+        phone: clampStr(o.phone || '—', 38),
+        channel: clampStr(o.channel || '', 64),
+        status: 'Новый',
+        message_text: clampStr(o.messageText || '', 2450),
         telegram_user: o.telegramUser || null
       };
     }
@@ -2081,23 +2092,32 @@
     }
 
     async function sbInsertOrder(o) {
-      if (!sb) return;
-      const row = orderToRow(o);
-      let { error } = await sb.from('orders').insert(row);
-      if (error) {
-        const msg = String(error.message || '');
-        if (msg.includes('customer_name')) delete row.customer_name;
-        if (msg.includes('photo_url')) delete row.photo_url;
-        if (msg.includes('customer_name') || msg.includes('photo_url')) {
-          const retry = await sb.from('orders').insert(row);
-          if (retry.error) {
-            console.warn('Order insert error:', retry.error);
-            showToast('Ошибка отправки заказа: ' + retry.error.message);
+      if (!sb) {
+        return { ok: false, error: 'Нет подключения к базе данных (Supabase не загрузился)' };
+      }
+      try {
+        const row = orderToRow(o);
+        let { error } = await sb.from('orders').insert(row);
+        if (error) {
+          const msg = String(error.message || '');
+          const needsRetry = msg.includes('customer_name') || msg.includes('photo_url');
+          if (needsRetry) {
+            if (msg.includes('customer_name')) delete row.customer_name;
+            if (msg.includes('photo_url')) delete row.photo_url;
+            const retry = await sb.from('orders').insert(row);
+            if (retry.error) {
+              console.warn('Order insert error:', retry.error);
+              return { ok: false, error: String(retry.error.message || retry.error.code || 'Ошибка записи в базу') };
+            }
+            return { ok: true };
           }
-          return;
+          console.warn('Order insert error:', error);
+          return { ok: false, error: msg || String(error.code || 'Ошибка записи в базу') };
         }
-        console.warn('Order insert error:', error);
-        showToast('Ошибка отправки заказа: ' + error.message);
+        return { ok: true };
+      } catch (err) {
+        console.warn('Order insert exception:', err);
+        return { ok: false, error: String(err && err.message ? err.message : err) };
       }
     }
 
@@ -3265,7 +3285,7 @@
       return `<div class="w-full h-full flex items-center justify-center bg-zinc-900 text-yellow-400/70 font-mono text-[10px] font-bold">${fallbackLabel}</div>`;
     }
 
-    function recordOrder(channel, customSummary) {
+    async function recordOrder(channel, customSummary) {
       const summary = customSummary || buildCartOrderSummary();
       const structuredItems = Array.isArray(summary.items)
         ? summary.items.map(x => ({
@@ -3289,32 +3309,38 @@
         id: 'ORD-' + Date.now(),
         date: getFormattedNow(),
         lang: currentLang,
-        sku: itemsLabel,
-        title: noteParts.join(' · ') || 'Заказ из каталога',
+        sku: clampStr(itemsLabel, 290),
+        title: clampStr(noteParts.join(' · ') || 'Заказ из каталога', 290),
         items: structuredItems,
         qty: structuredItems.length ? structuredItems.reduce((s, x) => s + x.qty, 0) : 1,
         subtotal: summary.subtotal || 0,
         deliveryCode: summary.deliveryCode || 'pickup',
         amount: summary.totalFormatted || 'По образцу',
-        customerName: summary.clientName || '',
-        photoUrl: summary.photoUrl || '',
-        phone: summary.clientPhone || '—',
+        customerName: clampStr(summary.clientName || '', 115),
+        photoUrl: sanitizeOrderPhotoUrl(summary.photoUrl),
+        phone: clampStr(summary.clientPhone || '—', 38),
         channel,
         status: 'Новый',
-        messageText: summary.message || '',
+        messageText: clampStr(summary.message || '', 2450),
         telegramUser: tgWebApp?.initDataUnsafe?.user || null
       };
+
+      const dbResult = await sbInsertOrder(newOrder);
+      if (!dbResult.ok) {
+        showToast('Ошибка отправки заказа: ' + dbResult.error, 6000);
+        return { order: newOrder, ok: false, error: dbResult.error };
+      }
+
       orders.unshift(newOrder);
       saveOrders();
       addMyOrderId(newOrder.id);
-      sbInsertOrder(newOrder);
 
       dispatchOrderToBots({
         event: 'bellcraft3d.order.created',
         order: newOrder
       });
 
-      return newOrder;
+      return { order: newOrder, ok: true };
     }
 
     // =========================================================
@@ -4237,12 +4263,12 @@
       document.getElementById('myOrdersModal').classList.add('hidden');
     }
 
-    function showToast(text) {
+    function showToast(text, durationMs = 2600) {
       const toast = document.getElementById('toast');
       document.getElementById('toastText').textContent = text;
       toast.classList.remove('opacity-0');
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => toast.classList.add('opacity-0'), 2400);
+      window._toastTimer = setTimeout(() => toast.classList.add('opacity-0'), durationMs);
     }
 
     // =========================================================
@@ -4338,17 +4364,27 @@
       if (e.target.id === 'orderSuccessModal') closeOrderSuccessModal();
     });
 
-    document.getElementById('placeOrderBtn').addEventListener('click', () => {
+    document.getElementById('placeOrderBtn').addEventListener('click', async () => {
       const phone = document.getElementById('clientPhoneInput').value.trim();
       if (!phone) {
         showToast(I18N[currentLang].customNeedPhone);
         document.getElementById('clientPhoneInput').focus();
         return;
       }
-      recordOrder(tgWebApp ? 'Telegram Bot' : 'Сайт');
-      clearCartAfterOrder();
-      closeCartModal();
-      openOrderSuccessModal();
+      const btn = document.getElementById('placeOrderBtn');
+      const prevHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.textContent = I18N[currentLang].customSending;
+      try {
+        const res = await recordOrder(tgWebApp ? 'Telegram Bot' : 'Сайт');
+        if (!res.ok) return;
+        clearCartAfterOrder();
+        closeCartModal();
+        openOrderSuccessModal();
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = prevHtml;
+      }
     });
 
     document.getElementById('callOrderBtn').addEventListener('click', () => {
@@ -4423,7 +4459,8 @@
         const photoUrl = await uploadCustomPhotoToSupabase();
         const summary = buildCustomOrderSummary();
         summary.photoUrl = photoUrl;
-        recordOrder('Сайт (по фото)', summary);
+        const res = await recordOrder('Сайт (по фото)', summary);
+        if (!res.ok) return;
         resetCustomPhoto();
         document.getElementById('customCarInput').value = '';
         document.getElementById('customDescInput').value = '';
@@ -4445,7 +4482,8 @@
       const photoUrl = await uploadCustomPhotoToSupabase();
       const summary = buildCustomOrderSummary();
       summary.photoUrl = photoUrl;
-      recordOrder('Telegram Bot (образец)', summary);
+      const res = await recordOrder('Telegram Bot (образец)', summary);
+      if (!res.ok) return;
       resetCustomPhoto();
       showToast(I18N[currentLang].toastBotSent);
       closeCustomModal();
@@ -4721,7 +4759,9 @@
       };
       orders.unshift(manualOrder);
       saveOrders();
-      sbInsertOrder(manualOrder);
+      sbInsertOrder(manualOrder).then(r => {
+        if (!r.ok) showToast('Ошибка сохранения заказа: ' + r.error, 6000);
+      });
       renderOrderStatusFilters();
       renderOrdersTable();
       document.getElementById('manualSkuSelect').value = '';
@@ -5246,14 +5286,16 @@
     let calcMode = 'regular';
     let calcSelectedPlastic = 'ABS-GF';
 
-    function saveCalcConfig() {
+    async function saveCalcConfig() {
       localStorage.setItem('bellcraft3d_calc_v1', JSON.stringify(calcConfig));
       if (sb) {
-        sb.from('site_content').upsert({
-          key: 'calc_config',
-          ru: JSON.stringify(calcConfig),
-          hy: ''
-        }, { onConflict: 'key' }).catch(() => {});
+        try {
+          await sb.from('site_content').upsert({
+            key: 'calc_config',
+            ru: JSON.stringify(calcConfig),
+            hy: ''
+          }, { onConflict: 'key' });
+        } catch {}
       }
     }
 
@@ -5401,7 +5443,7 @@
     wInput.addEventListener('input', () => { wRange.value = Math.min(400, Math.max(5, Number(wInput.value) || 5)); updateCalculatorResult(); });
     document.getElementById('calcModelingCheck').addEventListener('change', updateCalculatorResult);
 
-    document.getElementById('calcOrderBtn').addEventListener('click', () => {
+    document.getElementById('calcOrderBtn').addEventListener('click', async () => {
       const phone = document.getElementById('calcPhoneInput').value.trim();
       if (!phone) {
         showToast(I18N[currentLang].customNeedPhone);
@@ -5417,17 +5459,27 @@
 ${note ? 'Комментарий: ' + note + '\n' : ''}Ориентир: ${formatPriceAMD(r.finalTotal)}
 Телефон: ${phone}`;
 
-      recordOrder('Калькулятор', {
-        itemsLabel: `${modeLabel} (${calcSelectedPlastic})`,
-        carModel: `${r.weight} г (~${r.estHours} ч)${note ? ' · ' + note : ''}`,
-        clientPhone: phone,
-        totalFormatted: formatPriceAMD(r.finalTotal),
-        subtotal: r.finalTotal,
-        deliveryCode: 'pickup',
-        message: msg
-      });
-      closeCalcModal();
-      openOrderSuccessModal();
+      const calcBtn = document.getElementById('calcOrderBtn');
+      const prevCalcHtml = calcBtn.innerHTML;
+      calcBtn.disabled = true;
+      calcBtn.textContent = I18N[currentLang].customSending;
+      try {
+        const res = await recordOrder('Калькулятор', {
+          itemsLabel: `${modeLabel} (${calcSelectedPlastic})`,
+          carModel: `${r.weight} г (~${r.estHours} ч)${note ? ' · ' + note : ''}`,
+          clientPhone: phone,
+          totalFormatted: formatPriceAMD(r.finalTotal),
+          subtotal: r.finalTotal,
+          deliveryCode: 'pickup',
+          message: msg
+        });
+        if (!res.ok) return;
+        closeCalcModal();
+        openOrderSuccessModal();
+      } finally {
+        calcBtn.disabled = false;
+        calcBtn.innerHTML = prevCalcHtml;
+      }
     });
 
     // =========================================================
