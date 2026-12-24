@@ -1275,6 +1275,16 @@
           </button>
         </div>
       </div>
+      <div id="myOrdersTabs" class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-zinc-900 border border-zinc-800 mb-3 shrink-0">
+        <button id="myOrdersTabActive" type="button" class="py-2 px-2.5 rounded-lg text-xs font-bold transition bg-yellow-400 text-black flex items-center justify-center gap-1.5">
+          <span data-i18n="myOrdersTabActive">В работе</span>
+          <span id="myOrdersTabActiveCount" class="font-mono text-[10px] px-1.5 py-0.2 rounded-full bg-black/20">0</span>
+        </button>
+        <button id="myOrdersTabDone" type="button" class="py-2 px-2.5 rounded-lg text-xs font-bold transition text-zinc-400 hover:text-white flex items-center justify-center gap-1.5">
+          <span data-i18n="myOrdersTabDone">Готовые / Выданы</span>
+          <span id="myOrdersTabDoneCount" class="font-mono text-[10px] px-1.5 py-0.2 rounded-full bg-zinc-800 text-zinc-300">0</span>
+        </button>
+      </div>
       <div id="myOrdersList" class="flex-1 overflow-y-auto space-y-3 pr-0.5"></div>
       <div id="myOrdersEmpty" class="hidden py-10 text-center">
         <div class="w-12 h-12 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center mx-auto mb-3 text-yellow-400/70">
@@ -1549,6 +1559,10 @@
         toastLinkCopied: 'Ссылка на деталь скопирована',
         hitBadge: '🔥 ХИТ',
         repeatOrderBtn: '↻ Повторить заказ',
+        myOrdersTabActive: 'В работе',
+        myOrdersTabDone: 'Готовые / Выданы',
+        myOrdersTabActiveEmpty: 'Нет заказов в рассмотрении или печати',
+        myOrdersTabDoneEmpty: 'Готовых и выданных заказов пока нет',
         calcTitle: 'Калькулятор ориентировочной цены',
         calcSizeLabel: 'Размер детали',
         calcSizeSmall: 'Малая (клипса)',
@@ -1673,6 +1687,10 @@
         toastLinkCopied: 'Դետալի հղումը պատճենված է',
         hitBadge: '🔥 ՀԻԹ',
         repeatOrderBtn: '↻ Կրկնել պատվերը',
+        myOrdersTabActive: 'Ընթացքի մեջ',
+        myOrdersTabDone: 'Պատրաստ / Հանձնված',
+        myOrdersTabActiveEmpty: 'Նոր կամ տպագրվող պատվերներ չկան',
+        myOrdersTabDoneEmpty: 'Պատրաստ և հանձնված պատվերներ դեռ չկան',
         calcTitle: 'Մոտավոր գնի հաշվիչ',
         calcSizeLabel: 'Դետալի չափսը',
         calcSizeSmall: 'Փոքր (կլիպս)',
@@ -2127,9 +2145,20 @@
     }
 
     async function sbDeleteOrder(id) {
-      if (!sb) return;
-      await sb.from('orders').delete().eq('id', String(id));
+      if (!sb) return { ok: false, error: 'Нет подключения к базе' };
+      try {
+        const { error } = await sb.from('orders').delete().eq('id', String(id));
+        if (error) {
+          console.warn('Order delete error:', error);
+          showToast('Ошибка удаления: ' + error.message, 5000);
+          return { ok: false, error: error.message };
+        }
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: String(err && err.message ? err.message : err) };
+      }
     }
+
 
     async function sbFetchOrders() {
       if (!sb) return;
@@ -4130,20 +4159,62 @@
       return 0; // 'Новый' -> На рассмотрении
     }
 
+    let myOrdersActiveTab = 'active'; // 'active' (Новый/В печати) | 'done' (Готов/Выдан)
+
+    function isMyOrderDone(status) {
+      return status === 'Готов' || status === 'Выдан';
+    }
+
+    function updateMyOrdersTabUI(activeCount, doneCount) {
+      const tabActive = document.getElementById('myOrdersTabActive');
+      const tabDone = document.getElementById('myOrdersTabDone');
+      const cntActive = document.getElementById('myOrdersTabActiveCount');
+      const cntDone = document.getElementById('myOrdersTabDoneCount');
+      if (cntActive) cntActive.textContent = activeCount;
+      if (cntDone) cntDone.textContent = doneCount;
+      if (!tabActive || !tabDone) return;
+      if (myOrdersActiveTab === 'active') {
+        tabActive.className = 'py-2 px-2.5 rounded-lg text-xs font-bold transition bg-yellow-400 text-black flex items-center justify-center gap-1.5';
+        if (cntActive) cntActive.className = 'font-mono text-[10px] px-1.5 py-0.2 rounded-full bg-black/20';
+        tabDone.className = 'py-2 px-2.5 rounded-lg text-xs font-bold transition text-zinc-400 hover:text-white flex items-center justify-center gap-1.5';
+        if (cntDone) cntDone.className = 'font-mono text-[10px] px-1.5 py-0.2 rounded-full bg-zinc-800 text-zinc-300';
+      } else {
+        tabDone.className = 'py-2 px-2.5 rounded-lg text-xs font-bold transition bg-yellow-400 text-black flex items-center justify-center gap-1.5';
+        if (cntDone) cntDone.className = 'font-mono text-[10px] px-1.5 py-0.2 rounded-full bg-black/20';
+        tabActive.className = 'py-2 px-2.5 rounded-lg text-xs font-bold transition text-zinc-400 hover:text-white flex items-center justify-center gap-1.5';
+        if (cntActive) cntActive.className = 'font-mono text-[10px] px-1.5 py-0.2 rounded-full bg-zinc-800 text-zinc-300';
+      }
+    }
+
     function renderMyOrdersList() {
       const listEl = document.getElementById('myOrdersList');
       const emptyEl = document.getElementById('myOrdersEmpty');
+      const tabsEl = document.getElementById('myOrdersTabs');
       const myIds = getMyOrderIds();
-      const myOrders = orders.filter(o => myIds.includes(o.id));
+      const allMyOrders = orders.filter(o => myIds.includes(o.id));
+      const activeOrders = allMyOrders.filter(o => !isMyOrderDone(o.status));
+      const doneOrders = allMyOrders.filter(o => isMyOrderDone(o.status));
 
-      if (myOrders.length === 0) {
+      if (allMyOrders.length === 0) {
+        if (tabsEl) tabsEl.classList.add('hidden');
         listEl.innerHTML = '';
         emptyEl.classList.remove('hidden');
         return;
       }
 
-      emptyEl.classList.add('hidden');
+      if (tabsEl) tabsEl.classList.remove('hidden');
+      updateMyOrdersTabUI(activeOrders.length, doneOrders.length);
+      const myOrders = myOrdersActiveTab === 'done' ? doneOrders : activeOrders;
       const dict = I18N[currentLang];
+
+      if (myOrders.length === 0) {
+        emptyEl.classList.add('hidden');
+        const msg = myOrdersActiveTab === 'done' ? dict.myOrdersTabDoneEmpty : dict.myOrdersTabActiveEmpty;
+        listEl.innerHTML = `<div class="py-10 text-center text-xs text-zinc-400">${escapeHtml(msg)}</div>`;
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
       const steps = [dict.stReview, dict.stPrinting, dict.stReady, dict.stDone];
       const stepDescs = [dict.stReviewDesc, dict.stPrintingDesc, dict.stReadyDesc, dict.stDoneDesc];
 
@@ -4296,7 +4367,7 @@
             <div class="space-y-1.5">${itemsHTML}</div>
             ${stepperHTML}
             ${items.some(it => it.product) ? `
-              <button type="button" data-repeat-order="${o.id}" class="mt-3 w-full py-2 rounded-xl bg-zinc-950 hover:bg-yellow-400 border border-zinc-800 hover:border-yellow-400 text-xs font-bold text-yellow-400 hover:text-black transition">
+              <button type="button" data-repeat-order="${escapeHtml(o.id)}" class="mt-3 w-full py-2 rounded-xl bg-zinc-950 hover:bg-yellow-400 border border-zinc-800 hover:border-yellow-400 text-xs font-bold text-yellow-400 hover:text-black transition">
                 ${dict.repeatOrderBtn}
               </button>
             ` : ''}
@@ -4327,12 +4398,32 @@
       });
     }
 
+    function autoPickMyOrdersTab() {
+      const myIds = getMyOrderIds();
+      const allMyOrders = orders.filter(o => myIds.includes(o.id));
+      const hasActive = allMyOrders.some(o => !isMyOrderDone(o.status));
+      const hasDone = allMyOrders.some(o => isMyOrderDone(o.status));
+      if (!hasActive && hasDone) myOrdersActiveTab = 'done';
+      else if (hasActive) myOrdersActiveTab = 'active';
+    }
+
     async function openMyOrdersModal() {
+      autoPickMyOrdersTab();
       document.getElementById('myOrdersModal').classList.remove('hidden');
       renderMyOrdersList();
       await sbFetchOrders();
+      autoPickMyOrdersTab();
       renderMyOrdersList();
     }
+
+    document.getElementById('myOrdersTabActive').addEventListener('click', () => {
+      myOrdersActiveTab = 'active';
+      renderMyOrdersList();
+    });
+    document.getElementById('myOrdersTabDone').addEventListener('click', () => {
+      myOrdersActiveTab = 'done';
+      renderMyOrdersList();
+    });
 
     function closeMyOrdersModal() {
       document.getElementById('myOrdersModal').classList.add('hidden');
@@ -4869,14 +4960,22 @@
       }
     });
 
-    document.getElementById('odDeleteOrderBtn').addEventListener('click', () => {
+    document.getElementById('odDeleteOrderBtn').addEventListener('click', async () => {
       if (!activeOrderDetailsId) return;
-      sbDeleteOrder(activeOrderDetailsId);
-      orders = orders.filter(x => x.id !== activeOrderDetailsId);
+      const delId = String(activeOrderDetailsId);
+      const res = await sbDeleteOrder(delId);
+      if (res && res.ok === false) return;
+      orders = orders.filter(x => String(x.id) !== delId);
       saveOrders();
+      const myIds = getMyOrderIds().filter(x => String(x) !== delId);
+      localStorage.setItem('bellcraft3d_my_order_ids_v1', JSON.stringify(myIds));
+      updateMyOrdersBadge();
       closeOrderDetailsModal();
       renderOrderStatusFilters();
       renderOrdersTable();
+      if (!document.getElementById('myOrdersModal').classList.contains('hidden')) {
+        renderMyOrdersList();
+      }
       showToast('Заказ удалён');
     });
 
