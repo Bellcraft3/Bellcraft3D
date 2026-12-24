@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self';" />
 <title>BellCraft3D — Главная обложка</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -167,19 +168,20 @@ html.theme-light .bc-drawer-panel{background:#ffffff;border-right-color:rgba(202
 
 <div class="final-cta-wrapper"><div class="final-cta"><div class="final-pill"><span class="hero-pill-dot"></span><span data-i18n="finalPill">ГОТОВЫЕ МОДЕЛИ И ЗАКАЗ ПО ОБРАЗЦУ</span></div><h2 data-i18n="finalTitle">Готовы подобрать или заказать деталь?</h2><p data-i18n="finalDesc">Перейдите на сайт каталога, чтобы посмотреть готовые модели, цены и оформить заказ</p><a href="catalog.html" class="btn-primary" data-i18n="finalBtn">Перейти на сайт каталога →</a><div class="final-features"><div class="feature-item"><span class="check">✓</span> <span data-i18n="featPickup">Самовывоз в Раздане: бесплатно</span></div><div class="feature-item"><span class="check">✓</span> <span data-i18n="featDelivery">Доставка в Ереван: 2 000 ֏</span></div><div class="feature-item"><span class="check">✓</span> <span data-i18n="featTime">Изготовление: 2-3 дня</span></div></div></div></div>
 
-<footer><div class="footer-info"><button type="button" id="ownerTriggerBtn" class="footer-brand-btn" style="cursor:default"><span class="footer-brand">BELLCRAFT<span>3D</span></span></button><div class="footer-desc" data-i18n="footerDesc">г. Раздан, Армения · Инженерная 3D-печать</div><a href="https://instagram.com/bell_craft_3d" target="_blank" rel="noopener" class="footer-link" style="margin-top:8px">@bell_craft_3d</a></div><a href="catalog.html" class="footer-link"><span data-i18n="footerCatalog">Открыть каталог</span> <span class="arrow">→</span></a></footer>
+<footer><div class="footer-info"><button type="button" id="ownerTriggerBtn" class="footer-brand-btn" style="cursor:default"><span class="footer-brand">BELLCRAFT<span>3D</span></span></button><div class="footer-desc" data-i18n="footerDesc">г. Раздан, Армения · Инженерная 3D-печать</div><a href="https://instagram.com/bell_craft_3d" target="_blank" rel="noopener noreferrer" class="footer-link" style="margin-top:8px">@bell_craft_3d</a></div><a href="catalog.html" class="footer-link"><span data-i18n="footerCatalog">Открыть каталог</span> <span class="arrow">→</span></a></footer>
 </div>
 
-<!-- Owner Login Modal -->
+<!-- Owner Login Modal (Supabase Auth) -->
 <div id="ownerLoginModal" class="modal-backdrop hidden">
   <div class="modal-card" style="max-width:340px">
     <div class="modal-head">
       <h3>Вход владельца</h3>
       <button type="button" id="closeOwnerLoginBtn" class="modal-close">×</button>
     </div>
-    <p style="font-size:12px;color:#a1a1aa;margin-bottom:12px">Введите PIN-код (как в каталоге, по умолчанию 2026) для редактирования текстов обложки.</p>
-    <input id="ownerPinInput" type="password" inputmode="numeric" maxlength="12" placeholder="PIN-код" class="modal-input modal-input-pin" />
-    <div id="ownerLoginError" class="modal-err hidden">Неверный PIN-код</div>
+    <p style="font-size:12px;color:#a1a1aa;margin-bottom:12px">Войдите через учётную запись администратора (как в каталоге), чтобы редактировать тексты.</p>
+    <input id="ownerEmailInput" type="email" autocomplete="username" placeholder="Email" class="modal-input" style="margin-bottom:8px" />
+    <input id="ownerPasswordInput" type="password" autocomplete="current-password" placeholder="Пароль" class="modal-input" style="margin-bottom:10px" />
+    <div id="ownerLoginError" class="modal-err hidden">Неверный email или пароль</div>
     <button type="button" id="confirmOwnerLoginBtn" class="modal-btn-primary" style="width:100%">Войти</button>
   </div>
 </div>
@@ -225,12 +227,10 @@ const DEFAULT_I18N = {
   ru: {
     pageTitle: 'BellCraft3D — Главная обложка',
     brandSub: '3D PRINTING STUDIO',
-    navHome: 'Գլխավոր',
-    navCatalog: 'Դետալների կատալոգ',
-    navCalc: '3D տպագրության հաշվիչ',
     navHome: 'Главная',
     navCatalog: 'Каталог деталей',
     navCalc: 'Калькулятор 3D-печати',
+    footerMeta: 'г. Раздан, Армения · Сделано для надёжности',
     headerCatalogBtn: 'Каталог →',
     heroPill: 'Г. РАЗДАН · АРМЕНИЯ · ИЗГОТОВЛЕНИЕ 2-3 ДНЯ',
     heroTitle: 'Точное 3D-<br>производство<br><span class="text-accent">автодеталей</span> и<br>кастомных изделий',
@@ -312,6 +312,10 @@ const DEFAULT_I18N = {
   hy: {
     pageTitle: 'BellCraft3D — Գլխավոր էջ',
     brandSub: '3D PRINTING STUDIO',
+    navHome: 'Գլխավոր',
+    navCatalog: 'Դետալների կատալոգ',
+    navCalc: '3D տպագրության հաշվիչ',
+    footerMeta: 'ք. Հրազդան, Հայաստան · Ստեղծված է հուսալիության համար',
     headerCatalogBtn: 'Կատալոգ →',
     heroPill: 'Ք. ՀՐԱԶԴԱՆ · ՀԱՅԱՍՏԱՆ · ՊԱՏՐԱՍՏՈՒՄ 2-3 ՕՐ',
     heroTitle: 'Ճշգրիտ 3D<br>արտադրություն՝<br><span class="text-accent">ավտոդետալներ</span> և<br>անհատական իրեր',
@@ -451,12 +455,19 @@ function saveCustomOverrides() {
   localStorage.setItem(COVER_STORAGE_KEY, JSON.stringify(overrides));
 }
 
-function getOwnerPin() {
-  try {
-    const s = JSON.parse(localStorage.getItem('bellcraft3d_settings_v4'));
-    if (s && s.adminPin) return String(s.adminPin);
-  } catch {}
-  return '2026';
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]));
+}
+
+function sanitizeRichHtml(raw) {
+  // Allow ONLY <br> and <span class="text-accent">...</span>; escape everything else
+  const esc = escapeHtml(raw);
+  return esc
+    .replace(/&lt;br\s*\/?&gt;/gi, '<br>')
+    .replace(/&lt;span\s+class=(?:&quot;|&#39;)text-accent(?:&quot;|&#39;)&gt;/gi, '<span class="text-accent">')
+    .replace(/&lt;\/span&gt;/gi, '</span>');
 }
 
 let I18N = loadCoverI18n();
@@ -491,7 +502,7 @@ function applyLanguage(lang) {
   });
   document.querySelectorAll('[data-i18n-html]').forEach(el => {
     const key = el.getAttribute('data-i18n-html');
-    if (dict[key] !== undefined) el.innerHTML = dict[key];
+    if (dict[key] !== undefined) el.innerHTML = sanitizeRichHtml(dict[key]);
   });
 }
 
@@ -505,13 +516,24 @@ function setAdminMode(enabled) {
 document.getElementById('langHyBtn').addEventListener('click', () => applyLanguage('hy'));
 document.getElementById('langRuBtn').addEventListener('click', () => applyLanguage('ru'));
 
-// Owner Login (hidden: 5 quick taps on footer logo OR ?admin=1)
-function openOwnerLoginModal() {
+// Owner Login (hidden: 5 quick taps on footer logo OR ?admin=1, Supabase Auth)
+async function openOwnerLoginModal() {
   if (isAdmin) return;
-  document.getElementById('ownerPinInput').value = '';
+  if (sb && sb.auth) {
+    try {
+      const { data } = await sb.auth.getSession();
+      if (data && data.session) {
+        setAdminMode(true);
+        showToast('Режим владельца включён — нажмите на любой текст');
+        return;
+      }
+    } catch {}
+  }
+  document.getElementById('ownerEmailInput').value = '';
+  document.getElementById('ownerPasswordInput').value = '';
   document.getElementById('ownerLoginError').classList.add('hidden');
   document.getElementById('ownerLoginModal').classList.remove('hidden');
-  setTimeout(() => document.getElementById('ownerPinInput').focus(), 60);
+  setTimeout(() => document.getElementById('ownerEmailInput').focus(), 60);
 }
 
 let ownerTapCount = 0;
@@ -536,24 +558,50 @@ document.getElementById('closeOwnerLoginBtn').addEventListener('click', () => {
   document.getElementById('ownerLoginModal').classList.add('hidden');
 });
 
-function verifyOwnerPin() {
-  const val = document.getElementById('ownerPinInput').value.trim();
-  if (val === getOwnerPin()) {
+async function verifyOwnerLogin() {
+  const email = document.getElementById('ownerEmailInput').value.trim();
+  const password = document.getElementById('ownerPasswordInput').value;
+  const errEl = document.getElementById('ownerLoginError');
+  const btn = document.getElementById('confirmOwnerLoginBtn');
+  if (!email || !password) {
+    errEl.textContent = 'Введите email и пароль';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  if (!sb || !sb.auth) {
+    errEl.textContent = 'Нет подключения к Supabase';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  btn.disabled = true;
+  errEl.classList.add('hidden');
+  try {
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) {
+      errEl.textContent = 'Неверный email или пароль';
+      errEl.classList.remove('hidden');
+      return;
+    }
     document.getElementById('ownerLoginModal').classList.add('hidden');
+    document.getElementById('ownerPasswordInput').value = '';
     setAdminMode(true);
     showToast('Режим владельца включён — нажмите на любой текст');
-  } else {
-    document.getElementById('ownerLoginError').classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
   }
 }
 
-document.getElementById('confirmOwnerLoginBtn').addEventListener('click', verifyOwnerPin);
-document.getElementById('ownerPinInput').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') verifyOwnerPin();
+document.getElementById('confirmOwnerLoginBtn').addEventListener('click', verifyOwnerLogin);
+document.getElementById('ownerPasswordInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') verifyOwnerLogin();
 });
-document.getElementById('adminLogoutBtn').addEventListener('click', () => {
+document.getElementById('ownerEmailInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') document.getElementById('ownerPasswordInput').focus();
+});
+document.getElementById('adminLogoutBtn').addEventListener('click', async () => {
+  try { if (sb && sb.auth) await sb.auth.signOut(); } catch {}
   setAdminMode(false);
-  showToast('Режим владельца выключен');
+  showToast('Вы вышли из режима владельца');
 });
 
 // Intercept clicks on any editable text when in Admin Mode
@@ -656,9 +704,14 @@ document.getElementById('sideDrawerOverlay').addEventListener('click', (e) => {
 applyLanguage(currentLang);
 syncCoverFromSupabase();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) syncCoverFromSupabase(); });
-if (new URLSearchParams(window.location.search).get('admin') === '1') {
-  document.getElementById('ownerLoginModal').classList.remove('hidden');
-}
+(async () => {
+  try {
+    if (sb && sb.auth) {
+      const { data } = await sb.auth.getSession();
+      if (data && data.session) setAdminMode(true);
+    }
+  } catch {}
+})();
 
 const canvas = document.getElementById('heroGearCanvas');
 const ctx = canvas.getContext('2d');
